@@ -12,9 +12,9 @@ export async function GET(request) {
     if (type === 'CM') {
       whereClause += " AND r.Maintenance_Type = 'CM'";
     } else if (type === 'PM') {
-      whereClause += " AND r.Maintenance_Type = 'PM'";
+      whereClause += " AND r.Maintenance_Type = 'PM' AND COALESCE(a.Type, '') != 'PC'";
     } else {
-      whereClause += " AND (r.Maintenance_Type = 'CM' OR r.Maintenance_Type = 'PM')";
+      whereClause += " AND (r.Maintenance_Type = 'CM' OR (r.Maintenance_Type = 'PM' AND COALESCE(a.Type, '') != 'PC'))";
     }
 
     const query = `
@@ -45,13 +45,14 @@ export async function GET(request) {
 
     const [rows] = await pool.query(query, params);
 
-    // Count summary
+    // Count summary (exclude PC from PM)
     const [counts] = await pool.query(`
       SELECT 
-        SUM(CASE WHEN Maintenance_Type = 'CM' AND Step < 5 THEN 1 ELSE 0 END) as cm_count,
-        SUM(CASE WHEN Maintenance_Type = 'PM' AND Step < 5 THEN 1 ELSE 0 END) as pm_count,
-        SUM(CASE WHEN (Maintenance_Type = 'CM' OR Maintenance_Type = 'PM') AND Step < 5 THEN 1 ELSE 0 END) as total_count
-      FROM Request
+        SUM(CASE WHEN r.Maintenance_Type = 'CM' AND r.Step < 5 THEN 1 ELSE 0 END) as cm_count,
+        SUM(CASE WHEN r.Maintenance_Type = 'PM' AND r.Step < 5 AND COALESCE(a.Type, '') != 'PC' THEN 1 ELSE 0 END) as pm_count,
+        SUM(CASE WHEN (r.Maintenance_Type = 'CM' OR (r.Maintenance_Type = 'PM' AND COALESCE(a.Type, '') != 'PC')) AND r.Step < 5 THEN 1 ELSE 0 END) as total_count
+      FROM Request r
+      LEFT JOIN Assets a ON a.ID_Asset = r.ID_Asset
     `);
 
     return NextResponse.json({

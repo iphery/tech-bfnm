@@ -98,10 +98,7 @@ const menuGroups = [
           { label: "Inventory", route: "/parts" },
           { label: "Usage Summary", route: "/partsusage" },
           { label: "Transaction", route: "/partstransaction" },
-          { label: "Order", route: "/partsorder" },
-          { label: "Service", route: "/partsservice" },
           { label: "Stock Opname", route: "/opname" },
-          { label: "Simulation", route: "/partssimulation" },
         ],
       },
       {

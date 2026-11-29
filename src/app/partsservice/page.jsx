@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useMediaQuery } from "react-responsive";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import UserAuth from "@/components/auth";
-import { CommonInput } from "@/components/input";
+import { FormInput } from "@/components/FormInput";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import ServiceFormModal from "@/components/ServiceFormModal";
+import ServiceDetailModal from "@/components/ServiceDetailModal";
 import { PageCardLimited } from "@/components/card";
 import { CardSkeleton, TableSkeleton } from "@/components/loader";
 import { formatDate } from "@/utils/dateformat";
@@ -29,9 +33,12 @@ export default function PartService() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [isClient, setIsClient] = useState(false);
+  const [modalServiceForm, setModalServiceForm] = useState(false);
+  const [editServiceId, setEditServiceId] = useState(null);
+  const [selectedServiceId, setSelectedServiceId] = useState(null);
 
-  // Server Pagination (15 items per page)
-  const pageSize = 15;
+  // Server Pagination
+  const [pageSize, setPageSize] = useState(15);
   const [mobilePage, setMobilePage] = useState(1);
   const [desktopPage, setDesktopPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -40,7 +47,7 @@ export default function PartService() {
   const observerTarget = useRef(null);
   const searchTimeoutRef = useRef(null);
 
-  const fetch_data = async (targetPage = 1, searchKeyword = keyword, isAppend = false) => {
+  const fetch_data = async (targetPage = 1, searchKeyword = keyword, isAppend = false, targetPerPage = pageSize) => {
     if (isAppend) {
       setLoadingMore(true);
     } else {
@@ -50,7 +57,7 @@ export default function PartService() {
     try {
       const response = await axios.post("/api/getservice", {
         page: targetPage,
-        per_page: pageSize,
+        per_page: targetPerPage,
         search: searchKeyword,
         paginate: true,
       });
@@ -141,7 +148,10 @@ export default function PartService() {
 
                 <button
                   type="button"
-                  onClick={() => router.push("/new_service")}
+                  onClick={() => {
+                    setEditServiceId(null);
+                    setModalServiceForm(true);
+                  }}
                   className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm hover:bg-opacity-90 transition-all"
                   title="Buat Order Service Baru"
                 >
@@ -150,16 +160,13 @@ export default function PartService() {
               </div>
 
               {/* Search Bar */}
-              <div className="relative">
-                <CommonInput
-                  input={keyword}
-                  type="text"
-                  onInputChange={handleSearchChange}
-                  placeholder="Cari ID order, pemohon..."
-                >
-                  <HiOutlineSearch className="text-body dark:text-bodydark" />
-                </CommonInput>
-              </div>
+              <FormInput
+                value={keyword}
+                type="text"
+                onChange={handleSearchChange}
+                placeholder="Cari ID order, pemohon..."
+                icon={<HiOutlineSearch />}
+              />
             </div>
 
             {/* List of Services */}
@@ -178,7 +185,7 @@ export default function PartService() {
                     return (
                       <div
                         key={index}
-                        onClick={() => router.push(`/partsservice/${item.id_register}`)}
+                        onClick={() => setSelectedServiceId(item.id_register)}
                         className="group cursor-pointer rounded-2xl border border-stroke bg-white p-3.5 shadow-sm hover:border-primary hover:shadow dark:border-strokedark dark:bg-boxdark dark:hover:border-primary transition-all active:scale-[0.99]"
                       >
                         <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -229,75 +236,65 @@ export default function PartService() {
             <div className="mx-auto max-w-7xl space-y-6">
               {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/parts")}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-stroke bg-white text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white transition-all shadow-sm"
-                  >
-                    <HiArrowLeft className="text-xl" />
-                  </button>
-                  <div>
-                    <h1 className="text-xl font-bold text-black dark:text-white">
-                      Order Service Luar (DPS)
-                    </h1>
-                    <p className="text-xs text-body dark:text-bodydark">
-                      Status pengiriman pekerjaan bubut, rewinding, perbaikan eksternal, dan invoice
-                    </p>
-                  </div>
+                <div>
+                  <h1 className="text-xl font-bold text-black dark:text-white">
+                    Order Service Luar (DPS)
+                  </h1>
+                  <p className="text-xs text-body dark:text-bodydark">
+                    Status pengiriman pekerjaan bubut, rewinding, perbaikan eksternal, dan invoice
+                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => router.push("/new_service")}
-                  className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow hover:bg-opacity-90 active:scale-[0.99] transition-all"
-                >
-                  <HiOutlineWrenchScrewdriver className="text-base" />
-                  <span>+ Order Service Baru</span>
-                </button>
               </div>
 
-              {/* Table Card (15 items per page) */}
+              {/* Table Card */}
               <PageCardLimited>
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
                     <div className="w-full sm:w-80">
-                      <CommonInput
-                        input={keyword}
+                      <FormInput
+                        value={keyword}
                         type="text"
-                        onInputChange={handleSearchChange}
+                        onChange={handleSearchChange}
                         placeholder="Cari ID order, pemohon..."
-                      >
-                        <HiOutlineSearch className="text-body dark:text-bodydark" />
-                      </CommonInput>
+                        icon={<HiOutlineSearch />}
+                      />
                     </div>
 
-                    <span className="text-xs text-body dark:text-bodydark">
-                      Menampilkan {orderData.length} dari {totalCount} order service
-                    </span>
+                    <OptionDropdown
+                      label="Option"
+                      items={[
+                        {
+                          label: "Tambah Order Service",
+                          icon: <HiOutlineWrenchScrewdriver className="text-primary" />,
+                          onClick: () => {
+                            setEditServiceId(null);
+                            setModalServiceForm(true);
+                          },
+                        },
+                      ]}
+                    />
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-clip">
                     <table className="w-full table-auto text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                          <th className="py-3 px-4 font-semibold">ID Register</th>
-                          <th className="py-3 px-4 font-semibold">Tanggal Order</th>
-                          <th className="py-3 px-4 font-semibold">Pemohon</th>
-                          <th className="py-3 px-4 font-semibold text-center">Status Pengerjaan</th>
-                          <th className="py-3 px-4 font-semibold text-center">Aksi</th>
+                      <thead className="sticky top-[70px] z-20 bg-slate-100 shadow-xs dark:bg-boxdark-2">
+                        <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">ID Register</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">Tanggal Order</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">Pemohon</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Status Pengerjaan</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stroke dark:divide-strokedark">
                         {loader && orderData.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-0">
-                              <TableSkeleton rows={8} cols={5} />
+                            <td colSpan={4} className="p-0">
+                              <TableSkeleton rows={8} cols={4} />
                             </td>
                           </tr>
                         ) : orderData.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="py-8 text-center text-body dark:text-bodydark">
+                            <td colSpan={4} className="py-8 text-center text-body dark:text-bodydark">
                               Tidak ada data order service.
                             </td>
                           </tr>
@@ -307,7 +304,7 @@ export default function PartService() {
                             return (
                               <tr
                                 key={index}
-                                onClick={() => router.push(`/partsservice/${item.id_register}`)}
+                                onClick={() => setSelectedServiceId(item.id_register)}
                                 className="cursor-pointer hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
                               >
                                 <td className="py-3 px-4 font-mono font-bold text-black dark:text-white">
@@ -330,31 +327,6 @@ export default function PartService() {
                                     {isOpen ? "PROSES PENGERJAAN" : "SELESAI / RETURN"}
                                   </span>
                                 </td>
-                                <td className="py-3 px-4 text-center">
-                                  <div className="flex items-center justify-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        router.push(`/partsservice/${item.id_register}`);
-                                      }}
-                                      className="rounded-lg border border-stroke px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary hover:text-white dark:border-strokedark transition-colors"
-                                    >
-                                      Rincian
-                                    </button>
-                                    <button
-                                      type="button"
-                                      title="Edit Form DPS"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        router.push(`/new_service?edit=${item.id_register}`);
-                                      }}
-                                      className="rounded-lg border border-stroke px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-strokedark dark:text-slate-300 dark:hover:bg-meta-4 transition-colors"
-                                    >
-                                      Edit
-                                    </button>
-                                  </div>
-                                </td>
                               </tr>
                             );
                           })
@@ -363,40 +335,48 @@ export default function PartService() {
                     </table>
                   </div>
 
-                  {/* Desktop Server-Side Pagination Controls (15 items per page) */}
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-stroke pt-4 dark:border-strokedark text-xs">
-                      <span className="text-body dark:text-bodydark">
-                        Halaman {desktopPage} dari {totalPages} (Total {totalCount} order service)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={desktopPage <= 1 || loader}
-                          onClick={() => fetch_data(desktopPage - 1, keyword, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Sebelumnya
-                        </button>
-                        <span className="px-2 font-medium">
-                          {desktopPage} / {totalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={desktopPage >= totalPages || loader}
-                          onClick={() => fetch_data(desktopPage + 1, keyword, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Selanjutnya
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Desktop Server-Side Pagination Controls */}
+                  <Pagination
+                    currentPage={desktopPage}
+                    totalItems={totalCount}
+                    itemsPerPage={pageSize}
+                    onPageChange={(newPage) => fetch_data(newPage, keyword, false, pageSize)}
+                    onItemsPerPageChange={(newSize) => {
+                      setPageSize(newSize);
+                      fetch_data(1, keyword, false, newSize);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="order service"
+                  />
                 </div>
               </PageCardLimited>
             </div>
           </DefaultLayout>
         )}
+
+        {/* Modal Tambah / Edit Service (DPS) */}
+        <ServiceFormModal
+          isOpen={modalServiceForm}
+          editId={editServiceId}
+          onClose={() => {
+            setModalServiceForm(false);
+            setEditServiceId(null);
+          }}
+          onSuccess={() => fetch_data(desktopPage, keyword, false, pageSize)}
+        />
+
+        {/* Modal Rincian & Penyelesaian Service */}
+        <ServiceDetailModal
+          isOpen={Boolean(selectedServiceId)}
+          idRegister={selectedServiceId}
+          onClose={() => setSelectedServiceId(null)}
+          onEdit={(id) => {
+            setSelectedServiceId(null);
+            setEditServiceId(id);
+            setModalServiceForm(true);
+          }}
+          onSuccess={() => fetch_data(desktopPage, keyword, false, pageSize)}
+        />
       </div>
     </UserAuth>
   );

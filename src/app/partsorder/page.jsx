@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation";
 import { useMediaQuery } from "react-responsive";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import UserAuth from "@/components/auth";
-import { CommonInput } from "@/components/input";
+import { FormInput } from "@/components/FormInput";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import StockInModal from "@/components/StockInModal";
+import OrderDetailModal from "@/components/OrderDetailModal";
 import { PageCardLimited } from "@/components/card";
 import { CardSkeleton, TableSkeleton } from "@/components/loader";
 import { formatDate } from "@/utils/dateformat";
@@ -19,6 +23,7 @@ import {
   HiOutlineArrowRight,
 } from "react-icons/hi";
 import { BsCartPlus, BsBoxSeam } from "react-icons/bs";
+import { HiOutlineArrowDownTray } from "react-icons/hi2";
 
 export default function PartOrder() {
   const router = useRouter();
@@ -29,9 +34,11 @@ export default function PartOrder() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [isClient, setIsClient] = useState(false);
+  const [modalStockIn, setModalStockIn] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState(null);
 
-  // Server Pagination (15 items per page)
-  const pageSize = 15;
+  // Server Pagination
+  const [pageSize, setPageSize] = useState(15);
   const [mobilePage, setMobilePage] = useState(1);
   const [desktopPage, setDesktopPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -40,7 +47,12 @@ export default function PartOrder() {
   const observerTarget = useRef(null);
   const searchTimeoutRef = useRef(null);
 
-  const fetch_data = async (targetPage = 1, searchKeyword = keyword, isAppend = false) => {
+  const fetch_data = async (
+    targetPage = 1,
+    searchKeyword = keyword,
+    isAppend = false,
+    targetPerPage = pageSize,
+  ) => {
     if (isAppend) {
       setLoadingMore(true);
     } else {
@@ -50,7 +62,7 @@ export default function PartOrder() {
     try {
       const response = await axios.post("/api/getorder", {
         page: targetPage,
-        per_page: pageSize,
+        per_page: targetPerPage,
         search: searchKeyword,
         paginate: true,
       });
@@ -99,13 +111,15 @@ export default function PartOrder() {
         fetch_data(mobilePage + 1, keyword, true);
       }
     },
-    [hasMoreMobile, loader, loadingMore, mobilePage, keyword]
+    [hasMoreMobile, loader, loadingMore, mobilePage, keyword],
   );
 
   useEffect(() => {
     const element = observerTarget.current;
     if (!element) return;
-    const observer = new IntersectionObserver(handleObserver, { threshold: 0.1 });
+    const observer = new IntersectionObserver(handleObserver, {
+      threshold: 0.1,
+    });
     observer.observe(element);
     return () => observer.unobserve(element);
   }, [handleObserver]);
@@ -117,20 +131,20 @@ export default function PartOrder() {
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
         {isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
-          <div className="flex flex-col min-h-screen pb-20">
+          <div className="flex min-h-screen flex-col pb-20">
             {/* Top Bar */}
             <div className="sticky top-0 z-40 border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80">
-              <div className="flex items-center justify-between mb-2">
+              <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => router.push("/parts")}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white"
+                    className="bg-gray-100 hover:bg-gray-200 flex h-9 w-9 items-center justify-center rounded-xl text-black dark:bg-meta-4 dark:text-white"
                   >
                     <HiArrowLeft className="text-lg" />
                   </button>
                   <div>
-                    <h1 className="text-base font-bold text-black dark:text-white leading-none">
+                    <h1 className="text-base font-bold leading-none text-black dark:text-white">
                       Order Pengadaan (DPM)
                     </h1>
                     <span className="text-[11px] text-body dark:text-bodydark">
@@ -141,8 +155,8 @@ export default function PartOrder() {
 
                 <button
                   type="button"
-                  onClick={() => router.push("/partsin")}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm hover:bg-opacity-90 transition-all"
+                  onClick={() => setModalStockIn(true)}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition-all hover:bg-opacity-90"
                   title="Buat Order Baru"
                 >
                   <BsCartPlus className="text-lg" />
@@ -150,25 +164,22 @@ export default function PartOrder() {
               </div>
 
               {/* Search Bar */}
-              <div className="relative">
-                <CommonInput
-                  input={keyword}
-                  type="text"
-                  onInputChange={handleSearchChange}
-                  placeholder="Cari ID register, DPM, pemohon..."
-                >
-                  <HiOutlineSearch className="text-body dark:text-bodydark" />
-                </CommonInput>
-              </div>
+              <FormInput
+                value={keyword}
+                type="text"
+                onChange={handleSearchChange}
+                placeholder="Cari ID register, DPM, pemohon..."
+                icon={<HiOutlineSearch />}
+              />
             </div>
 
             {/* List of Orders */}
-            <div className="p-4 space-y-2.5">
+            <div className="space-y-2.5 p-4">
               {loader && orderData.length === 0 ? (
                 <CardSkeleton count={5} />
               ) : orderData.length === 0 ? (
                 <div className="rounded-2xl border border-stroke bg-white p-8 text-center text-xs text-body dark:border-strokedark dark:bg-boxdark dark:text-bodydark">
-                  <BsBoxSeam className="mx-auto text-3xl opacity-20 mb-2" />
+                  <BsBoxSeam className="mx-auto mb-2 text-3xl opacity-20" />
                   Tidak ada data order pengadaan.
                 </div>
               ) : (
@@ -178,15 +189,15 @@ export default function PartOrder() {
                     return (
                       <div
                         key={index}
-                        onClick={() => router.push(`/partsorder/${item.id_register}`)}
-                        className="group cursor-pointer rounded-2xl border border-stroke bg-white p-3.5 shadow-sm hover:border-primary hover:shadow dark:border-strokedark dark:bg-boxdark dark:hover:border-primary transition-all active:scale-[0.99]"
+                        onClick={() => setSelectedOrderId(item.id_register)}
+                        className="group cursor-pointer rounded-2xl border border-stroke bg-white p-3.5 shadow-sm transition-all hover:border-primary hover:shadow active:scale-[0.99] dark:border-strokedark dark:bg-boxdark dark:hover:border-primary"
                       >
-                        <div className="flex items-start justify-between gap-2 mb-1.5">
+                        <div className="mb-1.5 flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <span className="font-mono text-xs font-bold text-black dark:text-white block truncate">
+                            <span className="font-mono block truncate text-xs font-bold text-black dark:text-white">
                               {item.id_register}
                             </span>
-                            <span className="text-[11px] text-primary font-semibold">
+                            <span className="text-[11px] font-semibold text-primary">
                               DPM: {item.dpm}
                             </span>
                           </div>
@@ -204,14 +215,17 @@ export default function PartOrder() {
                         <div className="flex items-center justify-between border-t border-stroke/60 pt-2 text-[11px] text-body dark:border-strokedark/60 dark:text-bodydark">
                           <span>Pemohon: {item.requestor || "-"}</span>
                           <span>{formatDate(item.date)}</span>
-                          <HiOutlineArrowRight className="text-xs group-hover:translate-x-1 transition-transform" />
+                          <HiOutlineArrowRight className="text-xs transition-transform group-hover:translate-x-1" />
                         </div>
                       </div>
                     );
                   })}
 
                   {/* Infinite scroll observer target */}
-                  <div ref={observerTarget} className="py-2 text-center text-xs text-body dark:text-bodydark">
+                  <div
+                    ref={observerTarget}
+                    className="py-2 text-center text-xs text-body dark:text-bodydark"
+                  >
                     {loadingMore && (
                       <div className="flex items-center justify-center gap-2">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
@@ -229,65 +243,70 @@ export default function PartOrder() {
             <div className="mx-auto max-w-7xl space-y-6">
               {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/parts")}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-stroke bg-white text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white transition-all shadow-sm"
-                  >
-                    <HiArrowLeft className="text-xl" />
-                  </button>
-                  <div>
-                    <h1 className="text-xl font-bold text-black dark:text-white">
-                      Daftar Permohonan Material (DPM) & Order
-                    </h1>
-                    <p className="text-xs text-body dark:text-bodydark">
-                      Status pengadaan suku cadang dan penerimaan barang masuk ke gudang
-                    </p>
-                  </div>
+                <div>
+                  <h1 className="text-xl font-bold text-black dark:text-white">
+                    Daftar Permohonan Material
+                  </h1>
+                  <p className="text-xs text-body dark:text-bodydark">
+                    Status pengadaan suku cadang dan penerimaan barang masuk ke
+                    gudang
+                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => router.push("/partsin")}
-                  className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow hover:bg-opacity-90 active:scale-[0.99] transition-all"
-                >
-                  <BsCartPlus className="text-base" />
-                  <span>Buat Order DPM Baru</span>
-                </button>
               </div>
 
-              {/* Table Card (15 items per page) */}
+              {/* Table Card */}
               <PageCardLimited>
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
                     <div className="w-full sm:w-80">
-                      <CommonInput
-                        input={keyword}
+                      <FormInput
+                        value={keyword}
                         type="text"
-                        onInputChange={handleSearchChange}
+                        onChange={handleSearchChange}
                         placeholder="Cari ID order, DPM, pemohon..."
-                      >
-                        <HiOutlineSearch className="text-body dark:text-bodydark" />
-                      </CommonInput>
+                        icon={<HiOutlineSearch />}
+                      />
                     </div>
 
-                    <span className="text-xs text-body dark:text-bodydark">
-                      Menampilkan {orderData.length} dari {totalCount} order
-                    </span>
+                    <OptionDropdown
+                      label="Option"
+                      items={[
+                        {
+                          label: "Stock In",
+                          icon: (
+                            <HiOutlineArrowDownTray className="text-success" />
+                          ),
+                          onClick: () => setModalStockIn(true),
+                        },
+                      ]}
+                    />
                   </div>
 
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-clip">
                     <table className="w-full table-auto text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                          <th className="py-3 px-4 font-semibold">ID Register</th>
-                          <th className="py-3 px-4 font-semibold">No. DPM</th>
-                          <th className="py-3 px-4 font-semibold">Tanggal Order</th>
-                          <th className="py-3 px-4 font-semibold">Pemohon</th>
-                          <th className="py-3 px-4 font-semibold">Penerima</th>
-                          <th className="py-3 px-4 font-semibold text-center">Status</th>
-                          <th className="py-3 px-4 font-semibold text-center">Aksi</th>
+                      <thead className="shadow-xs sticky top-[70px] z-20 bg-slate-100 dark:bg-boxdark-2">
+                        <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            ID Register
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            No. DPM
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            Tanggal Order
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            Pemohon
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            Penerima
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
+                            Status
+                          </th>
+                          {/* <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
+                            Aksi
+                          </th> */}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stroke dark:divide-strokedark">
@@ -299,7 +318,10 @@ export default function PartOrder() {
                           </tr>
                         ) : orderData.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-8 text-center text-body dark:text-bodydark">
+                            <td
+                              colSpan={7}
+                              className="py-8 text-center text-body dark:text-bodydark"
+                            >
                               Tidak ada data order pengadaan.
                             </td>
                           </tr>
@@ -309,25 +331,27 @@ export default function PartOrder() {
                             return (
                               <tr
                                 key={index}
-                                onClick={() => router.push(`/partsorder/${item.id_register}`)}
-                                className="cursor-pointer hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
+                                onClick={() =>
+                                  setSelectedOrderId(item.id_register)
+                                }
+                                className="hover:bg-gray-50 cursor-pointer transition-colors dark:hover:bg-meta-4/10"
                               >
-                                <td className="py-3 px-4 font-mono font-bold text-black dark:text-white">
+                                <td className="font-mono px-4 py-3 font-bold text-black dark:text-white">
                                   {item.id_register}
                                 </td>
-                                <td className="py-3 px-4 font-semibold text-primary">
+                                <td className="px-4 py-3 font-semibold text-primary">
                                   {item.dpm}
                                 </td>
-                                <td className="py-3 px-4 text-body dark:text-bodydark whitespace-nowrap">
+                                <td className="whitespace-nowrap px-4 py-3 text-body dark:text-bodydark">
                                   {formatDate(item.date)}
                                 </td>
-                                <td className="py-3 px-4 text-black dark:text-white">
+                                <td className="px-4 py-3 text-black dark:text-white">
                                   {item.requestor || "-"}
                                 </td>
-                                <td className="py-3 px-4 text-body dark:text-bodydark">
+                                <td className="px-4 py-3 text-body dark:text-bodydark">
                                   {item.receiver || "-"}
                                 </td>
-                                <td className="py-3 px-4 text-center">
+                                <td className="px-4 py-3 text-center">
                                   <span
                                     className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                                       isOpen
@@ -338,18 +362,18 @@ export default function PartOrder() {
                                     {isOpen ? "OPEN" : "CLOSED"}
                                   </span>
                                 </td>
-                                <td className="py-3 px-4 text-center">
+                                {/* <td className="px-4 py-3 text-center">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      router.push(`/partsorder/${item.id_register}`);
+                                      setSelectedOrderId(item.id_register);
                                     }}
-                                    className="rounded-lg border border-stroke px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary hover:text-white dark:border-strokedark transition-colors"
+                                    className="rounded-lg border border-stroke px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary hover:text-white dark:border-strokedark"
                                   >
                                     Rincian
                                   </button>
-                                </td>
+                                </td> */}
                               </tr>
                             );
                           })
@@ -358,40 +382,41 @@ export default function PartOrder() {
                     </table>
                   </div>
 
-                  {/* Desktop Server-Side Pagination Controls (15 items per page) */}
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-stroke pt-4 dark:border-strokedark text-xs">
-                      <span className="text-body dark:text-bodydark">
-                        Halaman {desktopPage} dari {totalPages} (Total {totalCount} order)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={desktopPage <= 1 || loader}
-                          onClick={() => fetch_data(desktopPage - 1, keyword, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Sebelumnya
-                        </button>
-                        <span className="px-2 font-medium">
-                          {desktopPage} / {totalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={desktopPage >= totalPages || loader}
-                          onClick={() => fetch_data(desktopPage + 1, keyword, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Selanjutnya
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Desktop Server-Side Pagination Controls */}
+                  <Pagination
+                    currentPage={desktopPage}
+                    totalItems={totalCount}
+                    itemsPerPage={pageSize}
+                    onPageChange={(newPage) =>
+                      fetch_data(newPage, keyword, false, pageSize)
+                    }
+                    onItemsPerPageChange={(newSize) => {
+                      setPageSize(newSize);
+                      fetch_data(1, keyword, false, newSize);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="order"
+                  />
                 </div>
               </PageCardLimited>
             </div>
           </DefaultLayout>
         )}
+
+        {/* Modal Stock In (Buat Order DPM Baru) */}
+        <StockInModal
+          isOpen={modalStockIn}
+          onClose={() => setModalStockIn(false)}
+          onSuccess={() => fetch_data(desktopPage, keyword, false, pageSize)}
+        />
+
+        {/* Modal Rincian & Penerimaan Order */}
+        <OrderDetailModal
+          isOpen={Boolean(selectedOrderId)}
+          idRegister={selectedOrderId}
+          onClose={() => setSelectedOrderId(null)}
+          onSuccess={() => fetch_data(desktopPage, keyword, false, pageSize)}
+        />
       </div>
     </UserAuth>
   );

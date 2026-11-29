@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useMediaQuery } from "react-responsive";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import UserAuth from "@/components/auth";
-import { CommonInput } from "@/components/input";
+import { FormInput } from "@/components/FormInput";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import CustomModal from "@/components/CustomModal";
 import { PageCardLimited } from "@/components/card";
 import { CardSkeleton, TableSkeleton } from "@/components/loader";
-import { CustomModal } from "@/components/modal";
 import { formatDate } from "@/utils/dateformat";
 import { NotifySuccess, NotifyError } from "@/utils/notify";
 
@@ -17,21 +19,26 @@ import {
   HiArrowLeft,
   HiOutlineMagnifyingGlass as HiOutlineSearch,
   HiOutlineCalendar,
-  HiOutlineArrowRight,
   HiOutlineExclamationTriangle,
   HiOutlineCheckCircle,
   HiOutlineArrowDownTray,
-  HiOutlineAdjustmentsHorizontal,
   HiOutlineChartBar,
   HiOutlineBuildingOffice2,
   HiOutlineWrench,
   HiOutlineCube,
 } from "react-icons/hi2";
-import { BsBoxSeam, BsCartPlus, BsShieldCheck, BsExclamationCircle } from "react-icons/bs";
+import { BsBoxSeam, BsShieldCheck, BsExclamationCircle } from "react-icons/bs";
 
 const MONTH_NAMES = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+const STATUS_TABS = [
+  { id: "ALL", label: "Semua Part" },
+  { id: "DEFISIT", label: "Perlu Beli" },
+  { id: "USED", label: "Ada Pemakaian" },
+  { id: "AMAN", label: "Stok Aman" },
 ];
 
 export default function PartsUsageSummaryPage() {
@@ -42,7 +49,7 @@ export default function PartsUsageSummaryPage() {
   const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(now.getFullYear());
   const [keyword, setKeyword] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL"); // ALL, DEFISIT, AMAN, USED
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
   const [partsData, setPartsData] = useState([]);
   const [kpiData, setKpiData] = useState(null);
@@ -52,11 +59,10 @@ export default function PartsUsageSummaryPage() {
   const [isClient, setIsClient] = useState(false);
   const [userLevel, setUserLevel] = useState("");
 
-  // Server Pagination (15 items per page)
-  const pageSize = 15;
+  // Server Pagination
+  const [pageSize, setPageSize] = useState(15);
   const [mobilePage, setMobilePage] = useState(1);
   const [desktopPage, setDesktopPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [hasMoreMobile, setHasMoreMobile] = useState(false);
   const observerTarget = useRef(null);
@@ -71,7 +77,8 @@ export default function PartsUsageSummaryPage() {
     m = selectedMonth,
     y = selectedYear,
     filter = statusFilter,
-    isAppend = false
+    isAppend = false,
+    targetPerPage = pageSize
   ) => {
     if (isAppend) {
       setLoadingMore(true);
@@ -82,7 +89,7 @@ export default function PartsUsageSummaryPage() {
     try {
       const response = await axios.post("/api/partsusage", {
         page: targetPage,
-        per_page: pageSize,
+        per_page: targetPerPage,
         search: searchVal,
         month: m,
         year: y,
@@ -104,7 +111,6 @@ export default function PartsUsageSummaryPage() {
 
         setMobilePage(targetPage);
         setDesktopPage(targetPage);
-        setTotalPages(pagination.total_pages || 1);
         setTotalCount(pagination.total || 0);
         setHasMoreMobile(Boolean(pagination.has_more));
       }
@@ -127,7 +133,7 @@ export default function PartsUsageSummaryPage() {
         console.error(e);
       }
     }
-    fetch_data(1, "", selectedMonth, selectedYear, "ALL", false);
+    fetch_data(1, "", selectedMonth, selectedYear, "ALL", false, pageSize);
     setIsClient(true);
   }, []);
 
@@ -135,19 +141,19 @@ export default function PartsUsageSummaryPage() {
     setKeyword(val);
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(() => {
-      fetch_data(1, val, selectedMonth, selectedYear, statusFilter, false);
+      fetch_data(1, val, selectedMonth, selectedYear, statusFilter, false, pageSize);
     }, 400);
   };
 
   const handleMonthYearChange = (m, y) => {
     setSelectedMonth(m);
     setSelectedYear(y);
-    fetch_data(1, keyword, m, y, statusFilter, false);
+    fetch_data(1, keyword, m, y, statusFilter, false, pageSize);
   };
 
   const handleStatusFilterChange = (filter) => {
     setStatusFilter(filter);
-    fetch_data(1, keyword, selectedMonth, selectedYear, filter, false);
+    fetch_data(1, keyword, selectedMonth, selectedYear, filter, false, pageSize);
   };
 
   // Mobile Infinite Scroll
@@ -155,10 +161,10 @@ export default function PartsUsageSummaryPage() {
     (entries) => {
       const [target] = entries;
       if (target.isIntersecting && hasMoreMobile && !loader && !loadingMore) {
-        fetch_data(mobilePage + 1, keyword, selectedMonth, selectedYear, statusFilter, true);
+        fetch_data(mobilePage + 1, keyword, selectedMonth, selectedYear, statusFilter, true, pageSize);
       }
     },
-    [hasMoreMobile, loader, loadingMore, mobilePage, keyword, selectedMonth, selectedYear, statusFilter]
+    [hasMoreMobile, loader, loadingMore, mobilePage, keyword, selectedMonth, selectedYear, statusFilter, pageSize]
   );
 
   useEffect(() => {
@@ -167,7 +173,7 @@ export default function PartsUsageSummaryPage() {
     const observer = new IntersectionObserver(handleObserver, { threshold: 0.1 });
     observer.observe(element);
     return () => observer.unobserve(element);
-  }, [handleObserver]);
+  }, [handleObserver, isSmallScreen]);
 
   // Export CSV Helper
   const exportToCSV = () => {
@@ -186,7 +192,7 @@ export default function PartsUsageSummaryPage() {
       "Rekomendasi Kebutuhan",
       "Saran Beli",
       "Status",
-      "Mesin Terpasang"
+      "Mesin Terpasang",
     ];
 
     const rows = partsData.map((p) => [
@@ -200,24 +206,42 @@ export default function PartsUsageSummaryPage() {
       p.recommended_monthly_need,
       p.suggested_purchase,
       `"${p.status}"`,
-      `"${(p.machines || []).map((m) => `${m.asset_name} (${m.total_qty})`).join(", ")}"`
+      `"${(p.machines || []).map((m) => `${m.asset_name} (${m.total_qty})`).join(", ")}"`,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Summary_Pemakaian_Sparepart_${periodInfo?.month_name || selectedMonth}_${selectedYear}.csv`);
+    link.setAttribute(
+      "download",
+      `Summary_Pemakaian_Sparepart_${periodInfo?.month_name || selectedMonth}_${selectedYear}.csv`
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     NotifySuccess("Laporan CSV berhasil diunduh");
   };
 
+  const optionItems = [
+    {
+      label: "Ekspor CSV",
+      icon: <HiOutlineArrowDownTray className="text-primary" />,
+      onClick: exportToCSV,
+    },
+    {
+      label: "Katalog Stok",
+      icon: <BsBoxSeam className="text-body dark:text-bodydark" />,
+      onClick: () => router.push("/parts"),
+    },
+  ];
+
   if (!isClient) return null;
 
   // Role Restriction: Role Level <= 2 only
-  if (userLevel !== "" && parseInt(userLevel) > 2) {
+  if (userLevel !== "" && parseInt(userLevel, 10) > 2) {
     return (
       <UserAuth>
         <div className="flex min-h-screen flex-col items-center justify-center p-6 text-center bg-whiten dark:bg-boxdark-2 text-black dark:text-white">
@@ -247,19 +271,19 @@ export default function PartsUsageSummaryPage() {
           /* ================= MOBILE VIEW ================= */
           <div className="flex flex-col min-h-screen pb-20">
             {/* Top Bar */}
-            <div className="sticky top-0 z-40 border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
+            <div className="sticky top-0 z-40 border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <button
                     type="button"
                     onClick={() => router.push("/parts")}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white"
                   >
                     <HiArrowLeft className="text-lg" />
                   </button>
-                  <div>
-                    <h1 className="text-base font-bold text-black dark:text-white leading-none">
-                      Summary Penggunaan
+                  <div className="min-w-0">
+                    <h1 className="text-base font-bold text-black dark:text-white leading-none truncate">
+                      Usage Summary
                     </h1>
                     <span className="text-[11px] text-primary font-semibold">
                       {periodInfo?.month_name || MONTH_NAMES[selectedMonth - 1]} {selectedYear}
@@ -267,22 +291,15 @@ export default function PartsUsageSummaryPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={exportToCSV}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-stroke bg-white text-black shadow-sm dark:border-strokedark dark:bg-boxdark dark:text-white hover:bg-gray-50"
-                  title="Ekspor CSV"
-                >
-                  <HiOutlineArrowDownTray className="text-base" />
-                </button>
+                <OptionDropdown label="Option" items={optionItems} />
               </div>
 
               {/* Month & Year Selectors */}
-              <div className="grid grid-cols-2 gap-2 mb-2">
+              <div className="grid grid-cols-2 gap-2">
                 <select
                   value={selectedMonth}
                   onChange={(e) => handleMonthYearChange(parseInt(e.target.value, 10), selectedYear)}
-                  className="w-full rounded-xl border border-stroke bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-black dark:border-strokedark dark:bg-meta-4 dark:text-white outline-none"
+                  className="w-full rounded-xl border border-stroke bg-slate-50 px-3 py-2 text-xs font-semibold text-black dark:border-strokedark dark:bg-boxdark-2 dark:text-white outline-none focus:border-primary"
                 >
                   {MONTH_NAMES.map((mName, idx) => (
                     <option key={idx} value={idx + 1}>
@@ -294,7 +311,7 @@ export default function PartsUsageSummaryPage() {
                 <select
                   value={selectedYear}
                   onChange={(e) => handleMonthYearChange(selectedMonth, parseInt(e.target.value, 10))}
-                  className="w-full rounded-xl border border-stroke bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-black dark:border-strokedark dark:bg-meta-4 dark:text-white outline-none"
+                  className="w-full rounded-xl border border-stroke bg-slate-50 px-3 py-2 text-xs font-semibold text-black dark:border-strokedark dark:bg-boxdark-2 dark:text-white outline-none focus:border-primary"
                 >
                   {[2024, 2025, 2026, 2027].map((yr) => (
                     <option key={yr} value={yr}>
@@ -305,34 +322,31 @@ export default function PartsUsageSummaryPage() {
               </div>
 
               {/* Search Bar */}
-              <div className="relative">
-                <CommonInput
-                  input={keyword}
-                  type="text"
-                  onInputChange={handleSearchChange}
-                  placeholder="Cari spare part, kode, atau mesin..."
-                >
-                  <HiOutlineSearch className="text-body dark:text-bodydark" />
-                </CommonInput>
-              </div>
+              <FormInput
+                value={keyword}
+                type="text"
+                onChange={handleSearchChange}
+                placeholder="Cari spare part, kode, atau mesin..."
+                icon={<HiOutlineSearch />}
+              />
             </div>
 
-            {/* Quick KPI Badges / Metrics */}
+            {/* Quick KPI Badges */}
             {kpiData && (
               <div className="grid grid-cols-3 gap-2 p-4 pb-1">
-                <div className="rounded-xl border border-stroke bg-white p-2.5 text-center shadow-sm dark:border-strokedark dark:bg-boxdark">
+                <div className="rounded-2xl border border-stroke bg-white p-2.5 text-center shadow-sm dark:border-strokedark dark:bg-boxdark">
                   <span className="block text-[10px] text-body dark:text-bodydark">Total Terpakai</span>
                   <span className="text-base font-bold text-black dark:text-white">
                     {kpiData.total_parts_consumed} <span className="text-[10px] font-normal">unit</span>
                   </span>
                 </div>
-                <div className="rounded-xl border border-warning/30 bg-warning/5 p-2.5 text-center shadow-sm dark:bg-warning/10">
+                <div className="rounded-2xl border border-warning/30 bg-warning/5 p-2.5 text-center shadow-sm dark:bg-warning/10">
                   <span className="block text-[10px] text-warning font-semibold">Perlu Beli</span>
                   <span className="text-base font-bold text-warning">
                     {kpiData.deficit_count} <span className="text-[10px] font-normal">item</span>
                   </span>
                 </div>
-                <div className="rounded-xl border border-success/30 bg-success/5 p-2.5 text-center shadow-sm dark:bg-success/10">
+                <div className="rounded-2xl border border-success/30 bg-success/5 p-2.5 text-center shadow-sm dark:bg-success/10">
                   <span className="block text-[10px] text-success font-semibold">Stok Aman</span>
                   <span className="text-base font-bold text-success">
                     {kpiData.safe_count} <span className="text-[10px] font-normal">item</span>
@@ -343,12 +357,7 @@ export default function PartsUsageSummaryPage() {
 
             {/* Status Filter Chips */}
             <div className="flex items-center gap-1.5 px-4 py-2 overflow-x-auto scrollbar-none text-[11px]">
-              {[
-                { id: "ALL", label: "Semua Part" },
-                { id: "DEFISIT", label: "⚠️ Perlu Beli" },
-                { id: "USED", label: "📦 Ada Pemakaian" },
-                { id: "AMAN", label: "✅ Stok Aman" },
-              ].map((tab) => (
+              {STATUS_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -382,10 +391,12 @@ export default function PartsUsageSummaryPage() {
                         key={index}
                         className="rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark space-y-3"
                       >
-                        {/* Title & Available stock */}
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-sm font-bold text-black dark:text-white leading-tight">
+                            <h3
+                              onClick={() => router.push(`/parts/${part.id_part}`)}
+                              className="cursor-pointer text-sm font-bold text-black hover:text-primary dark:text-white leading-tight"
+                            >
                               {part.description}
                             </h3>
                             {part.vendor_code && (
@@ -408,8 +419,7 @@ export default function PartsUsageSummaryPage() {
                           </div>
                         </div>
 
-                        {/* Consumption & Decision Grid */}
-                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-gray-50 p-2.5 text-center text-xs dark:bg-meta-4/20">
+                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-xs dark:bg-boxdark-2">
                           <div>
                             <span className="block text-[10px] text-body dark:text-bodydark">Pakai Bln Ini</span>
                             <span className="font-bold text-black dark:text-white">
@@ -430,7 +440,6 @@ export default function PartsUsageSummaryPage() {
                           </div>
                         </div>
 
-                        {/* Recommendation Decision Banner */}
                         <div
                           className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold ${
                             part.status === "KRITIS"
@@ -459,7 +468,6 @@ export default function PartsUsageSummaryPage() {
                           </span>
                         </div>
 
-                        {/* Machine Breakdown Chips */}
                         <div className="border-t border-stroke/60 pt-2 text-[11px] space-y-1.5 dark:border-strokedark/60">
                           <div className="flex items-center justify-between text-body dark:text-bodydark">
                             <span className="flex items-center gap-1">
@@ -500,12 +508,11 @@ export default function PartsUsageSummaryPage() {
                     );
                   })}
 
-                  {/* Infinite scroll observer target */}
                   <div ref={observerTarget} className="py-2 text-center text-xs text-body dark:text-bodydark">
                     {loadingMore && (
                       <div className="flex items-center justify-center gap-2">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
-                        <span>Memuat 15 suku cadang berikutnya...</span>
+                        <span>Memuat {pageSize} suku cadang berikutnya...</span>
                       </div>
                     )}
                   </div>
@@ -517,54 +524,21 @@ export default function PartsUsageSummaryPage() {
           /* ================= DESKTOP VIEW ================= */
           <DefaultLayout>
             <div className="mx-auto max-w-7xl space-y-6">
-              {/* Header & Quick Action Buttons */}
+              {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/parts")}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-stroke bg-white text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white transition-all shadow-sm"
-                  >
-                    <HiArrowLeft className="text-xl" />
-                  </button>
-                  <div>
-                    <h1 className="text-xl font-bold text-black dark:text-white flex items-center gap-2">
-                      <span>Ringkasan & Analisis Penggunaan Suku Cadang</span>
-                      <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        Kebutuhan Bulanan
-                      </span>
-                    </h1>
-                    <p className="text-xs text-body dark:text-bodydark">
-                      Pantau konsumsi spare part bulanan, distribusi mesin terpasang, rata-rata AMC, dan kalkulasi rekomendasi pembelian
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => router.push("/parts")}
-                    className="flex items-center gap-2 rounded-xl border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white transition shadow-sm"
-                  >
-                    <BsBoxSeam className="text-base" />
-                    <span>Katalog Stok</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={exportToCSV}
-                    className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow hover:bg-opacity-90 active:scale-[0.99] transition"
-                  >
-                    <HiOutlineArrowDownTray className="text-base" />
-                    <span>Ekspor CSV</span>
-                  </button>
+                <div>
+                  <h1 className="text-xl font-bold text-black dark:text-white">
+                    Ringkasan & Analisis Penggunaan Suku Cadang
+                  </h1>
+                  <p className="text-xs text-body dark:text-bodydark">
+                    Pantau konsumsi spare part bulanan, distribusi mesin terpasang, rata-rata AMC, dan rekomendasi pembelian
+                  </p>
                 </div>
               </div>
 
               {/* Top KPI Metric Cards */}
               {kpiData && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {/* Total Consumption */}
                   <div className="rounded-2xl border border-stroke bg-white p-5 shadow-sm dark:border-strokedark dark:bg-boxdark">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-semibold text-body dark:text-bodydark">
@@ -585,7 +559,6 @@ export default function PartsUsageSummaryPage() {
                     </span>
                   </div>
 
-                  {/* Deficit / Need Purchase */}
                   <div className="rounded-2xl border border-warning/30 bg-white p-5 shadow-sm dark:border-warning/30 dark:bg-boxdark">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-semibold text-warning">
@@ -606,7 +579,6 @@ export default function PartsUsageSummaryPage() {
                     </span>
                   </div>
 
-                  {/* Safe Stock */}
                   <div className="rounded-2xl border border-success/30 bg-white p-5 shadow-sm dark:border-success/30 dark:bg-boxdark">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-semibold text-success">
@@ -627,7 +599,6 @@ export default function PartsUsageSummaryPage() {
                     </span>
                   </div>
 
-                  {/* Top Consumed Part */}
                   <div className="rounded-2xl border border-stroke bg-white p-5 shadow-sm dark:border-strokedark dark:bg-boxdark">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-semibold text-body dark:text-bodydark">
@@ -656,28 +627,25 @@ export default function PartsUsageSummaryPage() {
               {/* Data Table Card */}
               <PageCardLimited>
                 <div className="space-y-4">
-                  {/* Filter Toolbar: Month, Year, Search, Status Tabs */}
+                  {/* Toolbar */}
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
                     <div className="flex flex-wrap items-center gap-3 flex-1">
-                      {/* Search */}
                       <div className="w-full sm:w-72">
-                        <CommonInput
-                          input={keyword}
+                        <FormInput
+                          value={keyword}
                           type="text"
-                          onInputChange={handleSearchChange}
+                          onChange={handleSearchChange}
                           placeholder="Cari spare part, kode, atau mesin..."
-                        >
-                          <HiOutlineSearch className="text-body dark:text-bodydark" />
-                        </CommonInput>
+                          icon={<HiOutlineSearch />}
+                        />
                       </div>
 
-                      {/* Month Selector */}
                       <div className="flex items-center gap-1.5">
                         <HiOutlineCalendar className="text-primary text-base" />
                         <select
                           value={selectedMonth}
                           onChange={(e) => handleMonthYearChange(parseInt(e.target.value, 10), selectedYear)}
-                          className="rounded-xl border border-stroke bg-gray-50 px-3 py-2 text-xs font-semibold text-black dark:border-strokedark dark:bg-meta-4 dark:text-white outline-none focus:border-primary"
+                          className="rounded-xl border border-stroke bg-slate-50 px-3 py-2 text-xs font-semibold text-black dark:border-strokedark dark:bg-boxdark-2 dark:text-white outline-none focus:border-primary"
                         >
                           {MONTH_NAMES.map((mName, idx) => (
                             <option key={idx} value={idx + 1}>
@@ -689,7 +657,7 @@ export default function PartsUsageSummaryPage() {
                         <select
                           value={selectedYear}
                           onChange={(e) => handleMonthYearChange(selectedMonth, parseInt(e.target.value, 10))}
-                          className="rounded-xl border border-stroke bg-gray-50 px-3 py-2 text-xs font-semibold text-black dark:border-strokedark dark:bg-meta-4 dark:text-white outline-none focus:border-primary"
+                          className="rounded-xl border border-stroke bg-slate-50 px-3 py-2 text-xs font-semibold text-black dark:border-strokedark dark:bg-boxdark-2 dark:text-white outline-none focus:border-primary"
                         >
                           {[2024, 2025, 2026, 2027].map((yr) => (
                             <option key={yr} value={yr}>
@@ -698,33 +666,30 @@ export default function PartsUsageSummaryPage() {
                           ))}
                         </select>
                       </div>
+
+                      {/* Filter Tabs */}
+                      <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-boxdark-2 text-xs">
+                        {STATUS_TABS.map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => handleStatusFilterChange(tab.id)}
+                            className={`rounded-lg px-3 py-1.5 font-semibold transition-all ${
+                              statusFilter === tab.id
+                                ? "bg-white text-primary shadow-sm dark:bg-boxdark dark:text-white"
+                                : "text-body hover:text-black dark:text-bodydark dark:hover:text-white"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
-                    {/* Filter Tabs */}
-                    <div className="flex items-center gap-1 rounded-xl bg-gray-100 p-1 dark:bg-meta-4/30 text-xs">
-                      {[
-                        { id: "ALL", label: "Semua Part" },
-                        { id: "DEFISIT", label: "Perlu Beli" },
-                        { id: "USED", label: "Ada Pemakaian" },
-                        { id: "AMAN", label: "Stok Aman" },
-                      ].map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => handleStatusFilterChange(tab.id)}
-                          className={`rounded-lg px-3 py-1.5 font-semibold transition ${
-                            statusFilter === tab.id
-                              ? "bg-white text-primary shadow-sm dark:bg-boxdark dark:text-white"
-                              : "text-body hover:text-black dark:text-bodydark dark:hover:text-white"
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
+                    <OptionDropdown label="Option" items={optionItems} />
                   </div>
 
-                  {/* Summary Count Line */}
+                  {/* Period Info Line */}
                   <div className="flex items-center justify-between text-xs text-body dark:text-bodydark">
                     <span>
                       Periode Analisis:{" "}
@@ -738,18 +703,18 @@ export default function PartsUsageSummaryPage() {
                   </div>
 
                   {/* Analytics Table */}
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-clip">
                     <table className="w-full table-auto text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                          <th className="py-3 px-4 font-semibold">Spare Part</th>
-                          <th className="py-3 px-4 font-semibold text-center">Stok Gudang</th>
-                          <th className="py-3 px-4 font-semibold text-center">Pakai Bln Ini</th>
-                          <th className="py-3 px-4 font-semibold text-center">Rata2 (AMC)</th>
-                          <th className="py-3 px-4 font-semibold text-center">Kebutuhan/Bln</th>
-                          <th className="py-3 px-4 font-semibold text-center">Saran Order Beli</th>
-                          <th className="py-3 px-4 font-semibold text-center">Status</th>
-                          <th className="py-3 px-4 font-semibold">Distribusi Mesin (&quot;Di Pakai Dimana Aja&quot;)</th>
+                      <thead className="sticky top-[70px] z-20 bg-slate-100 shadow-xs dark:bg-boxdark-2">
+                        <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">Spare Part</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Stok Gudang</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Pakai Bln Ini</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Rata2 (AMC)</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Kebutuhan/Bln</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Saran Order Beli</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold text-center dark:bg-boxdark-2">Status</th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">Distribusi Mesin</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stroke dark:divide-strokedark">
@@ -766,168 +731,155 @@ export default function PartsUsageSummaryPage() {
                             </td>
                           </tr>
                         ) : (
-                          partsData.map((part, index) => {
-                            const isDeficit = part.status === "DEFISIT" || part.status === "KRITIS";
-                            return (
-                              <tr
-                                key={index}
-                                className="hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
-                              >
-                                {/* Name & Code */}
-                                <td className="py-3 px-4">
-                                  <div
-                                    onClick={() => router.push(`/parts/${part.id_part}`)}
-                                    className="cursor-pointer font-bold text-black hover:text-primary dark:text-white dark:hover:text-primary transition"
-                                  >
-                                    {part.description}
-                                  </div>
-                                  <div className="flex items-center gap-2 text-[11px] text-body dark:text-bodydark">
-                                    <span className="font-mono">{part.vendor_code || "-"}</span>
-                                    <span>&bull;</span>
-                                    <span>Lok: {part.location}</span>
-                                  </div>
-                                </td>
+                          partsData.map((part, index) => (
+                            <tr
+                              key={index}
+                              className="hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
+                            >
+                              <td className="py-3 px-4">
+                                <div
+                                  onClick={() => router.push(`/parts/${part.id_part}`)}
+                                  className="cursor-pointer font-bold text-black hover:text-primary dark:text-white dark:hover:text-primary transition"
+                                >
+                                  {part.description}
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px] text-body dark:text-bodydark">
+                                  <span className="font-mono">{part.vendor_code || "-"}</span>
+                                  <span>&bull;</span>
+                                  <span>Lok: {part.location}</span>
+                                </div>
+                              </td>
 
-                                {/* Available Stock */}
-                                <td className="py-3 px-4 text-center">
-                                  <span
-                                    className={`inline-block rounded-full px-2.5 py-0.5 font-bold ${
-                                      part.available_stock > 0
-                                        ? "bg-slate-100 text-slate-800 dark:bg-meta-4/40 dark:text-white"
-                                        : "bg-danger/15 text-danger"
-                                    }`}
-                                  >
-                                    {part.available_stock} {part.unit}
+                              <td className="py-3 px-4 text-center">
+                                <span
+                                  className={`inline-block rounded-full px-2.5 py-0.5 font-bold ${
+                                    part.available_stock > 0
+                                      ? "bg-slate-100 text-slate-800 dark:bg-meta-4/40 dark:text-white"
+                                      : "bg-danger/15 text-danger"
+                                  }`}
+                                >
+                                  {part.available_stock} {part.unit}
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-4 text-center font-bold text-black dark:text-white">
+                                <span className={part.month_usage > 0 ? "text-primary text-sm" : "opacity-40"}>
+                                  {part.month_usage}
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-4 text-center font-semibold text-body dark:text-bodydark">
+                                <span>{part.amc}</span>
+                                <span className="text-[10px] block opacity-70">/bulan</span>
+                              </td>
+
+                              <td className="py-3 px-4 text-center font-bold text-black dark:text-white">
+                                <span className="rounded-lg bg-slate-100 px-2.5 py-1 dark:bg-boxdark-2">
+                                  {part.recommended_monthly_need} {part.unit}
+                                </span>
+                              </td>
+
+                              <td className="py-3 px-4 text-center">
+                                {part.suggested_purchase > 0 ? (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-danger/15 px-3 py-1 font-bold text-danger text-xs">
+                                    <span>+{part.suggested_purchase} {part.unit}</span>
                                   </span>
-                                </td>
-
-                                {/* Month Usage */}
-                                <td className="py-3 px-4 text-center font-bold text-black dark:text-white">
-                                  <span className={part.month_usage > 0 ? "text-primary text-sm" : "opacity-40"}>
-                                    {part.month_usage}
+                                ) : (
+                                  <span className="text-body dark:text-bodydark opacity-50 font-medium">
+                                    0 (Aman)
                                   </span>
-                                </td>
+                                )}
+                              </td>
 
-                                {/* AMC */}
-                                <td className="py-3 px-4 text-center font-semibold text-body dark:text-bodydark">
-                                  <span>{part.amc}</span>
-                                  <span className="text-[10px] block opacity-70">/bulan</span>
-                                </td>
-
-                                {/* Recommended Monthly Need */}
-                                <td className="py-3 px-4 text-center font-bold text-black dark:text-white">
-                                  <span className="rounded-lg bg-gray-100 px-2.5 py-1 dark:bg-meta-4/40">
-                                    {part.recommended_monthly_need} {part.unit}
-                                  </span>
-                                </td>
-
-                                {/* Suggested Purchase */}
-                                <td className="py-3 px-4 text-center">
-                                  {part.suggested_purchase > 0 ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-danger/15 px-3 py-1 font-bold text-danger text-xs animate-pulse">
-                                      <span>+{part.suggested_purchase} {part.unit}</span>
-                                    </span>
-                                  ) : (
-                                    <span className="text-body dark:text-bodydark opacity-50 font-medium">
-                                      0 (Aman)
-                                    </span>
-                                  )}
-                                </td>
-
-                                {/* Status */}
-                                <td className="py-3 px-4 text-center">
-                                  <span
-                                    className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                      part.status === "KRITIS"
-                                        ? "bg-danger text-white shadow-sm"
-                                        : part.status === "DEFISIT"
-                                        ? "bg-warning/20 text-warning"
-                                        : "bg-success/15 text-success"
-                                    }`}
-                                  >
-                                    {part.status === "KRITIS"
-                                      ? "KRITIS (HABIS)"
+                              <td className="py-3 px-4 text-center">
+                                <span
+                                  className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                    part.status === "KRITIS"
+                                      ? "bg-danger text-white shadow-sm"
                                       : part.status === "DEFISIT"
-                                      ? "PERLU BELI"
-                                      : "STOK AMAN"}
-                                  </span>
-                                </td>
+                                      ? "bg-warning/20 text-warning"
+                                      : "bg-success/15 text-success"
+                                  }`}
+                                >
+                                  {part.status === "KRITIS"
+                                    ? "KRITIS (HABIS)"
+                                    : part.status === "DEFISIT"
+                                    ? "PERLU BELI"
+                                    : "STOK AMAN"}
+                                </span>
+                              </td>
 
-                                {/* Machines Distribution */}
-                                <td className="py-3 px-4">
-                                  {part.machines.length > 0 ? (
-                                    <div className="flex flex-wrap items-center gap-1.5 max-w-sm">
-                                      {part.machines.map((m, mIdx) => (
-                                        <button
-                                          key={mIdx}
-                                          type="button"
-                                          onClick={() => setModalDetailPart(part)}
-                                          className="inline-flex items-center gap-1 rounded-lg border border-stroke bg-white px-2 py-0.5 text-[11px] font-medium text-black hover:border-primary hover:text-primary dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:border-primary transition"
-                                          title={`Klik untuk rincian riwayat penggunaan pada ${m.asset_name}`}
-                                        >
-                                          <span>{m.asset_name}</span>
-                                          <span className="font-bold text-primary">({m.total_qty})</span>
-                                        </button>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <span className="text-[11px] italic text-body dark:text-bodydark opacity-50">
-                                      Tidak ada pemakaian
-                                    </span>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })
+                              <td className="py-3 px-4">
+                                {part.machines.length > 0 ? (
+                                  <div className="flex flex-wrap items-center gap-1.5 max-w-sm">
+                                    {part.machines.map((m, mIdx) => (
+                                      <button
+                                        key={mIdx}
+                                        type="button"
+                                        onClick={() => setModalDetailPart(part)}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-stroke bg-white px-2 py-0.5 text-[11px] font-medium text-black hover:border-primary hover:text-primary dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:border-primary transition"
+                                        title={`Klik untuk rincian riwayat penggunaan pada ${m.asset_name}`}
+                                      >
+                                        <span>{m.asset_name}</span>
+                                        <span className="font-bold text-primary">({m.total_qty})</span>
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-[11px] italic text-body dark:text-bodydark opacity-50">
+                                    Tidak ada pemakaian
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          ))
                         )}
                       </tbody>
                     </table>
                   </div>
 
-                  {/* Desktop Server Pagination Controls (15 items per page) */}
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-stroke pt-4 dark:border-strokedark text-xs">
-                      <span className="text-body dark:text-bodydark">
-                        Halaman {desktopPage} dari {totalPages} (Total {totalCount} spare part)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={desktopPage <= 1 || loader}
-                          onClick={() => fetch_data(desktopPage - 1, keyword, selectedMonth, selectedYear, statusFilter, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Sebelumnya
-                        </button>
-                        <span className="px-2 font-medium">
-                          {desktopPage} / {totalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={desktopPage >= totalPages || loader}
-                          onClick={() => fetch_data(desktopPage + 1, keyword, selectedMonth, selectedYear, statusFilter, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Selanjutnya
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Desktop Server-Side Pagination Controls */}
+                  <Pagination
+                    currentPage={desktopPage}
+                    totalItems={totalCount}
+                    itemsPerPage={pageSize}
+                    onPageChange={(newPage) =>
+                      fetch_data(newPage, keyword, selectedMonth, selectedYear, statusFilter, false, pageSize)
+                    }
+                    onItemsPerPageChange={(newSize) => {
+                      setPageSize(newSize);
+                      fetch_data(1, keyword, selectedMonth, selectedYear, statusFilter, false, newSize);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="spare part"
+                  />
                 </div>
               </PageCardLimited>
             </div>
           </DefaultLayout>
         )}
 
-        {/* Modal Rincian Distribusi Mesin ("Di Pakai Dimana Aja") */}
+        {/* Modal Rincian Distribusi Mesin */}
         {modalDetailPart && (
           <CustomModal
             isOpen={Boolean(modalDetailPart)}
             onClose={() => setModalDetailPart(null)}
-            title={`Rincian Distribusi Mesin: ${modalDetailPart.description}`}
+            icon={<HiOutlineBuildingOffice2 className="text-xl text-primary" />}
+            title={modalDetailPart.description}
+            subtitle={`Rincian distribusi mesin & riwayat pemakaian (${modalDetailPart.vendor_code || "-"})`}
+            maxWidth="max-w-3xl"
+            footer={
+              <button
+                type="button"
+                onClick={() => setModalDetailPart(null)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-xs font-semibold text-black hover:bg-slate-200 dark:bg-boxdark-2 dark:text-white dark:hover:bg-meta-4 transition"
+              >
+                Tutup
+              </button>
+            }
           >
             <div className="space-y-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-slate-50 p-3 dark:bg-boxdark-2">
                 <div>
                   <span className="text-body dark:text-bodydark block">Part Number:</span>
                   <span className="font-mono font-bold text-black dark:text-white">
@@ -949,7 +901,9 @@ export default function PartsUsageSummaryPage() {
                 <div>
                   <span className="text-body dark:text-bodydark block">Saran Order:</span>
                   <span className={`font-bold ${modalDetailPart.suggested_purchase > 0 ? "text-danger" : "text-success"}`}>
-                    {modalDetailPart.suggested_purchase > 0 ? `+${modalDetailPart.suggested_purchase} ${modalDetailPart.unit}` : "Aman"}
+                    {modalDetailPart.suggested_purchase > 0
+                      ? `+${modalDetailPart.suggested_purchase} ${modalDetailPart.unit}`
+                      : "Aman"}
                   </span>
                 </div>
               </div>
@@ -991,7 +945,7 @@ export default function PartsUsageSummaryPage() {
                 <div className="max-h-60 overflow-y-auto rounded-xl border border-stroke dark:border-strokedark">
                   <table className="w-full table-auto text-left text-[11px]">
                     <thead>
-                      <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/30 dark:text-bodydark">
+                      <tr className="border-b border-stroke bg-slate-50 text-body dark:border-strokedark dark:bg-boxdark-2 dark:text-bodydark">
                         <th className="py-2 px-3 font-semibold">Tanggal</th>
                         <th className="py-2 px-3 font-semibold">Mesin</th>
                         <th className="py-2 px-3 font-semibold text-center">Qty</th>
@@ -1023,16 +977,6 @@ export default function PartsUsageSummaryPage() {
                   </table>
                 </div>
               </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalDetailPart(null)}
-                  className="rounded-xl bg-gray-100 px-4 py-2 font-semibold text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white transition"
-                >
-                  Tutup
-                </button>
-              </div>
             </div>
           </CustomModal>
         )}
@@ -1040,4 +984,3 @@ export default function PartsUsageSummaryPage() {
     </UserAuth>
   );
 }
-

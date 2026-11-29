@@ -6,43 +6,32 @@ import { useRouter } from "next/navigation";
 import { useMediaQuery } from "react-responsive";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import UserAuth from "@/components/auth";
-import { PageLoader } from "@/components/loader";
+import { FormInput } from "@/components/FormInput";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import { PageCardLimited } from "@/components/card";
+import { CardSkeleton, TableSkeleton } from "@/components/loader";
 import { NotifyError } from "@/utils/notify";
 import { formatDateLocal } from "@/utils/dateformat";
 import { RepairStatus } from "@/utils/repairstatus";
-import useColorMode from "@/hooks/useColorMode";
 
 // Icons
 import {
-  MdArrowBack,
-  MdOutlineLightMode,
-  MdOutlineDarkMode,
-} from "react-icons/md";
-import {
+  HiArrowLeft,
   HiOutlineCalendar,
-  HiOutlineWrenchScrewdriver,
-  HiOutlineClock,
-  HiOutlineMagnifyingGlass,
+  HiOutlineMagnifyingGlass as HiOutlineSearch,
   HiOutlineArrowPath,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlineBuildingOffice2,
+  HiOutlineClock,
   HiOutlineMapPin,
-  HiOutlineUser,
-  HiOutlineArrowTopRightOnSquare,
+  HiOutlineArrowRight,
 } from "react-icons/hi2";
-import {
-  FaWrench,
-  FaCalendarCheck,
-  FaExclamationTriangle,
-  FaClock,
-  FaTools,
-} from "react-icons/fa";
+import { FaWrench, FaCalendarCheck } from "react-icons/fa";
+import { BsBoxSeam } from "react-icons/bs";
 
 export default function MaintenanceActivityPage() {
   const router = useRouter();
-  const isSmallScreen = useMediaQuery({ query: "(max-width: 768px)" });
-  const [colorMode, setColorMode] = useColorMode();
+  const isSmallScreen = useMediaQuery({ query: "(max-width: 640px)" });
+  const [isClient, setIsClient] = useState(false);
 
   // Tab State: 'CM' (Perbaikan) | 'PM' (Maintenance)
   const [activeTab, setActiveTab] = useState("CM");
@@ -53,7 +42,7 @@ export default function MaintenanceActivityPage() {
   // Filter Search & Pagination
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [itemsPerPage, setItemsPerPage] = useState(15);
 
   // Fetch Ongoing Activities
   const fetchActivities = async () => {
@@ -78,6 +67,7 @@ export default function MaintenanceActivityPage() {
 
   useEffect(() => {
     fetchActivities();
+    setIsClient(true);
   }, []);
 
   // Filter based on active tab ('CM' or 'PM') and search query
@@ -108,7 +98,6 @@ export default function MaintenanceActivityPage() {
   }, [activityData, activeTab, searchQuery]);
 
   // Pagination calculation
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / itemsPerPage));
   const paginatedItems = useMemo(() => {
     const start = (currentPage - 1) * itemsPerPage;
     return filteredItems.slice(start, start + itemsPerPage);
@@ -120,377 +109,413 @@ export default function MaintenanceActivityPage() {
     setSearchQuery("");
   };
 
-  const content = (
-    <div className="space-y-5 pb-12">
-      {/* Mobile Sticky Header (matches listmaintenance mobile header) */}
-      <div className="block md:hidden">
-        <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-boxdark/95">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition active:scale-95 dark:border-slate-700 dark:bg-boxdark-2 dark:text-slate-200"
-              >
-                <MdArrowBack className="h-5 w-5" />
-              </button>
-              <div>
-                <h1 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Maintenance
-                </h1>
-                <p className="text-[11px] text-slate-400">
-                  {counts.total || 0} Servis Berkala (PM)
-                </p>
+  const optionItems = [
+    {
+      label: "Refresh Data",
+      icon: (
+        <HiOutlineArrowPath
+          className={`text-primary ${loading ? "animate-spin" : ""}`}
+        />
+      ),
+      onClick: fetchActivities,
+    },
+    {
+      label: "Jadwal Maintenance",
+      icon: <HiOutlineCalendar className="text-body dark:text-bodydark" />,
+      onClick: () => router.push("/schedule"),
+    },
+  ];
+
+  const getItemTitle = (item) => {
+    const mfg = item.Manufacture || "";
+    const model = item.Model || "";
+    const no = item.No || "";
+    return item.Type === "K"
+      ? `${mfg} ${model} ${no ? `- ${no}` : ""}`.trim()
+      : `${item.Description || ""} ${mfg} ${model}`.trim();
+  };
+
+  if (!isClient) return null;
+
+  return (
+    <UserAuth>
+      <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
+        {isSmallScreen ? (
+          /* ================= MOBILE VIEW ================= */
+          <div className="flex flex-col min-h-screen pb-20">
+            {/* Top Bar */}
+            <div className="sticky top-0 z-40 border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => router.back()}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white"
+                  >
+                    <HiArrowLeft className="text-lg" />
+                  </button>
+                  <div className="min-w-0">
+                    <h1 className="text-base font-bold text-black dark:text-white leading-none truncate">
+                      Aktivitas Maintenance
+                    </h1>
+                    <span className="text-[11px] text-body dark:text-bodydark">
+                      {counts.total || 0} tiket aktif
+                    </span>
+                  </div>
+                </div>
+
+                <OptionDropdown label="Option" items={optionItems} />
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setColorMode(colorMode === "light" ? "dark" : "light")}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition dark:border-slate-700 dark:bg-boxdark-2 dark:text-warning"
-            >
-              {colorMode === "dark" ? (
-                <MdOutlineLightMode className="h-4 w-4" />
-              ) : (
-                <MdOutlineDarkMode className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-
-          {/* Main Navigation Segmented Tabs: Schedule & Activity */}
-          <div className="mt-3 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200/90 bg-slate-100/90 p-1 dark:border-slate-700 dark:bg-boxdark-2">
-            <button
-              type="button"
-              onClick={() => router.push("/schedule")}
-              className="flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold text-slate-600 transition hover:text-slate-900 active:scale-95 dark:text-slate-400 dark:hover:text-white"
-            >
-              <HiOutlineCalendar className="text-sm" />
-              <span>Schedule</span>
-            </button>
-            <button
-              type="button"
-              className="flex items-center justify-center gap-1.5 rounded-lg bg-sky-500 py-1.5 text-xs font-bold text-white shadow-sm"
-            >
-              <HiOutlineWrenchScrewdriver className="text-sm" />
-              <span>Activity</span>
-            </button>
-          </div>
-        </header>
-      </div>
-
-      <div className="px-4 md:px-0">
-        {/* ================= HEADER SECTION ================= */}
-        <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-slate-50 to-primary/5 p-5 sm:p-6 shadow-sm backdrop-blur-md dark:border-slate-800 dark:from-boxdark dark:via-boxdark-2 dark:to-primary/10">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            {/* Title & Info */}
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-[11px] font-bold text-primary">
-                <FaTools className="text-xs" />
-                <span>ONGOING WORK ORDER &amp; ACTIVITY</span>
-              </div>
-              <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-                Aktivitas Maintenance &amp; Perbaikan
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
-                Daftar tiket pengerjaan yang sedang berjalan (aktif) di lapangan. Pantau progres perbaikan dan perawatan rutin secara real-time.
-              </p>
-            </div>
-
-              {/* Action Buttons: Refresh */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={fetchActivities}
-                  disabled={loading}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95 disabled:opacity-50 dark:border-slate-700 dark:bg-boxdark dark:text-slate-200"
-                >
-                  <HiOutlineArrowPath
-                    className={`text-sm ${loading ? "animate-spin text-primary" : ""}`}
-                  />
-                  <span>Refresh Data</span>
-                </button>
-              </div>
-            </div>
-
-            {/* TAB SELECTOR (PERBAIKAN vs MAINTENANCE) */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/60 pt-4 dark:border-slate-800">
-              <div className="inline-flex rounded-2xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-meta-4">
+              {/* Mobile Tabs */}
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-boxdark-2">
                 <button
                   type="button"
                   onClick={() => handleTabChange("CM")}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
                     activeTab === "CM"
                       ? "bg-white text-primary shadow-sm dark:bg-boxdark dark:text-white"
-                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      : "text-body hover:text-black dark:text-bodydark dark:hover:text-white"
                   }`}
                 >
-                  <FaWrench className="text-xs" />
                   <span>Perbaikan (CM)</span>
-                  <span
-                    className={`rounded-full px-2 py-0.2 font-mono text-[10px] font-extrabold ${
-                      activeTab === "CM"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                    }`}
-                  >
+                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-primary">
                     {counts.cm}
                   </span>
                 </button>
-
                 <button
                   type="button"
                   onClick={() => handleTabChange("PM")}
-                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold transition-all ${
                     activeTab === "PM"
                       ? "bg-white text-primary shadow-sm dark:bg-boxdark dark:text-white"
-                      : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      : "text-body hover:text-black dark:text-bodydark dark:hover:text-white"
                   }`}
                 >
-                  <FaCalendarCheck className="text-xs" />
                   <span>Maintenance (PM)</span>
-                  <span
-                    className={`rounded-full px-2 py-0.2 font-mono text-[10px] font-extrabold ${
-                      activeTab === "PM"
-                        ? "bg-primary/10 text-primary"
-                        : "bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
-                    }`}
-                  >
+                  <span className="rounded-full bg-primary/10 px-1.5 py-0.2 font-mono text-[10px] font-bold text-primary">
                     {counts.pm}
                   </span>
                 </button>
               </div>
 
-              {/* Search Box */}
-              <div className="relative w-full sm:w-72">
-                <HiOutlineMagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  placeholder={`Cari tiket, aset, teknisi ${activeTab === "CM" ? "perbaikan" : "maintenance"}...`}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs outline-none transition focus:border-primary dark:border-slate-700 dark:bg-boxdark dark:text-white"
-                />
-              </div>
+              {/* Search Bar */}
+              <FormInput
+                value={searchQuery}
+                type="text"
+                onChange={(val) => {
+                  setSearchQuery(val);
+                  setCurrentPage(1);
+                }}
+                placeholder={`Cari tiket, aset, teknisi ${activeTab === "CM" ? "perbaikan" : "maintenance"}...`}
+                icon={<HiOutlineSearch />}
+              />
             </div>
-          </div>
 
-          {/* ================= TABLE LIST CONTENT ================= */}
-          {loading ? (
-            <div className="flex h-72 items-center justify-center">
-              <PageLoader />
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-boxdark">
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[800px] border-collapse text-left text-xs">
-                  {/* Table Header */}
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50/80 font-bold text-slate-700 dark:border-slate-800 dark:bg-boxdark-2/60 dark:text-slate-300">
-                      <th className="py-3 px-4 text-center" style={{ width: "4%" }}>
-                        #
-                      </th>
-                      <th className="py-3 px-4" style={{ width: "16%" }}>
-                        No Tiket &amp; Tanggal
-                      </th>
-                      <th className="py-3 px-4" style={{ width: "26%" }}>
-                        Aset Mesin / Kendaraan
-                      </th>
-                      <th className="py-3 px-4" style={{ width: "24%" }}>
-                        Keluhan / Rencana Pekerjaan
-                      </th>
-                      <th className="py-3 px-4" style={{ width: "16%" }}>
-                        Requestor &amp; Teknisi
-                      </th>
-                      <th className="py-3 px-4 text-center" style={{ width: "14%" }}>
-                        Status Pengerjaan
-                      </th>
-                    </tr>
-                  </thead>
-
-                  {/* Table Body */}
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {paginatedItems.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-16 text-center text-slate-400">
-                          {searchQuery
-                            ? "Tidak ada aktivitas yang sesuai dengan kriteria pencarian"
-                            : `Saat ini tidak ada pengerjaan ${activeTab === "CM" ? "perbaikan" : "maintenance rutin"} yang sedang aktif/berjalan`}
-                        </td>
-                      </tr>
-                    ) : (
-                      paginatedItems.map((item, idx) => {
-                        const rowIndex = (currentPage - 1) * itemsPerPage + idx + 1;
-                        const mfg = item.Manufacture || "";
-                        const model = item.Model || "";
-                        const no = item.No || "";
-                        const title =
-                          item.Type === "K"
-                            ? `${mfg} ${model} ${no ? `- ${no}` : ""}`.trim()
-                            : `${item.Description || ""} ${mfg} ${model}`.trim();
-
-                        const statusObj = RepairStatus(String(item.Step)) || {
-                          status: "Dalam Proses",
-                          color: "bg-warning",
-                        };
-
-                        return (
-                          <tr
-                            key={item.ID_Request || idx}
-                            onClick={() => router.push(`/asset/${item.ID_Asset}`)}
-                            className="cursor-pointer transition hover:bg-slate-50/70 dark:hover:bg-meta-4/10"
-                          >
-                            {/* # Index */}
-                            <td className="py-3.5 px-4 text-center font-bold text-slate-400">
-                              {rowIndex}
-                            </td>
-
-                            {/* ID Request & Tgl Request */}
-                            <td className="py-3.5 px-4">
-                              <div className="font-mono font-bold text-primary">
-                                #{item.ID_Request}
-                              </div>
-                              <div className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
-                                <HiOutlineClock className="text-xs" />
-                                <span>{formatDateLocal(item.Time_Request)}</span>
-                              </div>
-                            </td>
-
-                            {/* Aset & Lokasi */}
-                            <td className="py-3.5 px-4">
-                              <div className="font-semibold text-slate-900 dark:text-white">
-                                {title || item.ID_Asset}
-                              </div>
-                              <div className="mt-0.5 flex items-center gap-2">
-                                <span className="font-mono text-[11px] font-bold text-slate-500">
-                                  {item.ID_Asset}
-                                </span>
-                                {item.Location && (
-                                  <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.2 text-[10px] text-slate-600 dark:bg-boxdark-2 dark:text-slate-400">
-                                    <HiOutlineMapPin className="text-[10px]" />
-                                    <span>{item.Location}</span>
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-
-                            {/* Problem / Keluhan */}
-                            <td className="py-3.5 px-4">
-                              <div className="max-w-xs truncate font-medium text-slate-800 dark:text-slate-200">
-                                {item.Problem || "-"}
-                              </div>
-                            </td>
-
-                            {/* Requestor & Teknisi */}
-                            <td className="py-3.5 px-4">
-                              <div className="text-slate-700 dark:text-slate-300">
-                                <span className="text-[10px] text-slate-400 block">Pelapor:</span>
-                                <strong>{item.Requestor || "-"}</strong>
-                              </div>
-                              <div className="mt-1 text-slate-700 dark:text-slate-300">
-                                <span className="text-[10px] text-slate-400 block">Teknisi:</span>
-                                <span className="font-medium text-primary">
-                                  {item.tech_name && item.tech_name !== "-" ? item.tech_name : "Belum ditentukan"}
-                                </span>
-                              </div>
-                            </td>
-
-                            {/* Status Badge */}
-                            <td className="py-3.5 px-4 text-center">
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold text-white shadow-2xs ${statusObj.color}`}
-                              >
-                                <span>{statusObj.status}</span>
-                              </span>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* ================= PAGINATION CONTROLS ================= */}
-              {totalPages > 1 && (
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100 p-4 dark:border-slate-800 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">
-                    Menampilkan <strong>{(currentPage - 1) * itemsPerPage + 1}</strong> -{" "}
-                    <strong>{Math.min(currentPage * itemsPerPage, filteredItems.length)}</strong> dari total{" "}
-                    <strong>{filteredItems.length}</strong> aktivitas
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
-                    >
-                      <HiOutlineChevronLeft className="text-sm" />
-                    </button>
-
-                    {/* Page Numbers */}
-                    {Array.from({ length: totalPages }).map((_, i) => {
-                      const p = i + 1;
-                      if (
-                        p === 1 ||
-                        p === totalPages ||
-                        (p >= currentPage - 1 && p <= currentPage + 1)
-                      ) {
-                        return (
-                          <button
-                            key={p}
-                            type="button"
-                            onClick={() => setCurrentPage(p)}
-                            className={`flex h-8 w-8 items-center justify-center rounded-xl font-mono text-xs font-bold transition ${
-                              currentPage === p
-                                ? "bg-primary text-white shadow-sm"
-                                : "border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300"
-                            }`}
-                          >
-                            {p}
-                          </button>
-                        );
-                      }
-                      if (p === currentPage - 2 || p === currentPage + 2) {
-                        return (
-                          <span key={p} className="px-1 text-slate-400">
-                            ...
-                          </span>
-                        );
-                      }
-                      return null;
-                    })}
-
-                    <button
-                      type="button"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
-                    >
-                      <HiOutlineChevronRight className="text-sm" />
-                    </button>
-                  </div>
+            {/* Mobile Card List */}
+            <div className="p-4 space-y-2.5">
+              {loading ? (
+                <CardSkeleton count={5} />
+              ) : filteredItems.length === 0 ? (
+                <div className="rounded-2xl border border-stroke bg-white p-8 text-center text-xs text-body dark:border-strokedark dark:bg-boxdark dark:text-bodydark">
+                  <BsBoxSeam className="mx-auto mb-2 text-3xl opacity-20" />
+                  {searchQuery
+                    ? "Tidak ada aktivitas yang sesuai dengan kriteria pencarian."
+                    : `Saat ini tidak ada pengerjaan ${activeTab === "CM" ? "perbaikan" : "maintenance rutin"} yang aktif.`}
                 </div>
+              ) : (
+                filteredItems.map((item, idx) => {
+                  const title = getItemTitle(item);
+                  const statusObj = RepairStatus(String(item.Step)) || {
+                    status: "Dalam Proses",
+                    color: "bg-warning",
+                  };
+
+                  return (
+                    <div
+                      key={item.ID_Request || idx}
+                      onClick={() => router.push(`/asset/${item.ID_Asset}`)}
+                      className="group cursor-pointer rounded-2xl border border-stroke bg-white p-3.5 shadow-sm transition-all hover:border-primary hover:shadow active:scale-[0.99] dark:border-strokedark dark:bg-boxdark dark:hover:border-primary space-y-2"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-bold text-primary">
+                              #{item.ID_Request}
+                            </span>
+                            <span className="font-mono text-[10px] text-body dark:text-bodydark">
+                              {item.ID_Asset}
+                            </span>
+                          </div>
+                          <h3 className="text-xs font-bold text-black dark:text-white truncate mt-0.5">
+                            {title || item.ID_Asset}
+                          </h3>
+                        </div>
+
+                        <span
+                          className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold text-white ${statusObj.color}`}
+                        >
+                          {statusObj.status}
+                        </span>
+                      </div>
+
+                      <p className="text-[11px] text-body dark:text-bodydark line-clamp-2">
+                        {item.Problem || "-"}
+                      </p>
+
+                      <div className="flex items-center justify-between border-t border-stroke/60 pt-2 text-[11px] text-body dark:border-strokedark/60 dark:text-bodydark">
+                        <span className="truncate">
+                          Teknisi:{" "}
+                          <strong className="text-primary">
+                            {item.tech_name && item.tech_name !== "-"
+                              ? item.tech_name
+                              : "Belum ditentukan"}
+                          </strong>
+                        </span>
+                        <span className="shrink-0 flex items-center gap-1">
+                          {formatDateLocal(item.Time_Request)}
+                          <HiOutlineArrowRight className="text-xs group-hover:translate-x-1 transition-transform" />
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
               )}
             </div>
-          )}
-        </div>
-      </div>
-  );
+          </div>
+        ) : (
+          /* ================= DESKTOP VIEW ================= */
+          <DefaultLayout>
+            <div className="mx-auto max-w-7xl space-y-6">
+              {/* Header */}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-xl font-bold text-black dark:text-white">
+                    Aktivitas Maintenance &amp; Perbaikan
+                  </h1>
+                  <p className="text-xs text-body dark:text-bodydark">
+                    Daftar tiket pengerjaan yang sedang berjalan (aktif) di lapangan secara real-time
+                  </p>
+                </div>
+              </div>
 
-  return (
-    <UserAuth>
-      {isSmallScreen ? (
-        <div className="min-h-screen bg-whiten text-slate-800 transition-colors duration-200 dark:bg-boxdark-2 dark:text-bodydark">
-          {content}
-        </div>
-      ) : (
-        <DefaultLayout>{content}</DefaultLayout>
-      )}
+              {/* Table Card */}
+              <PageCardLimited>
+                <div className="space-y-4">
+                  {/* Tabs + Search + Option */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-boxdark-2">
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange("CM")}
+                          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                            activeTab === "CM"
+                              ? "bg-white text-primary shadow-sm dark:bg-boxdark dark:text-white"
+                              : "text-body hover:text-black dark:text-bodydark dark:hover:text-white"
+                          }`}
+                        >
+                          <FaWrench className="text-xs" />
+                          <span>Perbaikan (CM)</span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-bold ${
+                              activeTab === "CM"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-slate-200 text-slate-600 dark:bg-boxdark dark:text-bodydark"
+                            }`}
+                          >
+                            {counts.cm}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange("PM")}
+                          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                            activeTab === "PM"
+                              ? "bg-white text-primary shadow-sm dark:bg-boxdark dark:text-white"
+                              : "text-body hover:text-black dark:text-bodydark dark:hover:text-white"
+                          }`}
+                        >
+                          <FaCalendarCheck className="text-xs" />
+                          <span>Maintenance (PM)</span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 font-mono text-[10px] font-bold ${
+                              activeTab === "PM"
+                                ? "bg-primary/10 text-primary"
+                                : "bg-slate-200 text-slate-600 dark:bg-boxdark dark:text-bodydark"
+                            }`}
+                          >
+                            {counts.pm}
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="w-full sm:w-72">
+                        <FormInput
+                          value={searchQuery}
+                          type="text"
+                          onChange={(val) => {
+                            setSearchQuery(val);
+                            setCurrentPage(1);
+                          }}
+                          placeholder={`Cari tiket, aset, teknisi ${activeTab === "CM" ? "perbaikan" : "maintenance"}...`}
+                          icon={<HiOutlineSearch />}
+                        />
+                      </div>
+                    </div>
+
+                    <OptionDropdown label="Option" items={optionItems} />
+                  </div>
+
+                  {/* Table */}
+                  <div className="overflow-x-clip">
+                    <table className="w-full table-auto text-left text-xs">
+                      <thead className="sticky top-[70px] z-20 bg-slate-100 shadow-xs dark:bg-boxdark-2">
+                        <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                          <th className="bg-slate-100 py-3 px-4 text-center font-semibold dark:bg-boxdark-2">
+                            #
+                          </th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">
+                            No Tiket &amp; Tanggal
+                          </th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">
+                            Aset Mesin / Kendaraan
+                          </th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">
+                            Keluhan / Rencana Pekerjaan
+                          </th>
+                          <th className="bg-slate-100 py-3 px-4 font-semibold dark:bg-boxdark-2">
+                            Requestor &amp; Teknisi
+                          </th>
+                          <th className="bg-slate-100 py-3 px-4 text-center font-semibold dark:bg-boxdark-2">
+                            Status Pengerjaan
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stroke dark:divide-strokedark">
+                        {loading ? (
+                          <tr>
+                            <td colSpan={6} className="p-0">
+                              <TableSkeleton rows={8} cols={6} />
+                            </td>
+                          </tr>
+                        ) : paginatedItems.length === 0 ? (
+                          <tr>
+                            <td
+                              colSpan={6}
+                              className="py-12 text-center text-body dark:text-bodydark"
+                            >
+                              {searchQuery
+                                ? "Tidak ada aktivitas yang sesuai dengan kriteria pencarian."
+                                : `Saat ini tidak ada pengerjaan ${activeTab === "CM" ? "perbaikan" : "maintenance rutin"} yang sedang aktif/berjalan.`}
+                            </td>
+                          </tr>
+                        ) : (
+                          paginatedItems.map((item, idx) => {
+                            const rowIndex = (currentPage - 1) * itemsPerPage + idx + 1;
+                            const title = getItemTitle(item);
+                            const statusObj = RepairStatus(String(item.Step)) || {
+                              status: "Dalam Proses",
+                              color: "bg-warning",
+                            };
+
+                            return (
+                              <tr
+                                key={item.ID_Request || idx}
+                                onClick={() => router.push(`/asset/${item.ID_Asset}`)}
+                                className="cursor-pointer hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
+                              >
+                                <td className="py-3 px-4 text-center font-bold text-body dark:text-bodydark">
+                                  {rowIndex}
+                                </td>
+
+                                <td className="py-3 px-4">
+                                  <div className="font-mono font-bold text-primary">
+                                    #{item.ID_Request}
+                                  </div>
+                                  <div className="mt-0.5 inline-flex items-center gap-1 font-mono text-[11px] text-body dark:text-bodydark">
+                                    <HiOutlineClock className="text-xs" />
+                                    <span>{formatDateLocal(item.Time_Request)}</span>
+                                  </div>
+                                </td>
+
+                                <td className="py-3 px-4">
+                                  <div className="font-semibold text-black dark:text-white">
+                                    {title || item.ID_Asset}
+                                  </div>
+                                  <div className="mt-0.5 flex items-center gap-2">
+                                    <span className="font-mono text-[11px] font-bold text-body dark:text-bodydark">
+                                      {item.ID_Asset}
+                                    </span>
+                                    {item.Location && (
+                                      <span className="inline-flex items-center gap-0.5 rounded bg-slate-100 px-1.5 py-0.2 text-[10px] text-body dark:bg-boxdark-2 dark:text-bodydark">
+                                        <HiOutlineMapPin className="text-[10px]" />
+                                        <span>{item.Location}</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+
+                                <td className="py-3 px-4">
+                                  <div className="max-w-xs truncate font-medium text-black dark:text-white">
+                                    {item.Problem || "-"}
+                                  </div>
+                                </td>
+
+                                <td className="py-3 px-4">
+                                  <div className="text-black dark:text-white">
+                                    <span className="text-[10px] text-body dark:text-bodydark block">
+                                      Pelapor:
+                                    </span>
+                                    <strong>{item.Requestor || "-"}</strong>
+                                  </div>
+                                  <div className="mt-1">
+                                    <span className="text-[10px] text-body dark:text-bodydark block">
+                                      Teknisi:
+                                    </span>
+                                    <span className="font-medium text-primary">
+                                      {item.tech_name && item.tech_name !== "-"
+                                        ? item.tech_name
+                                        : "Belum ditentukan"}
+                                    </span>
+                                  </div>
+                                </td>
+
+                                <td className="py-3 px-4 text-center">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold text-white shadow-2xs ${statusObj.color}`}
+                                  >
+                                    <span>{statusObj.status}</span>
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Pagination Controls */}
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={filteredItems.length}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={setCurrentPage}
+                    onItemsPerPageChange={(size) => {
+                      setItemsPerPage(size);
+                      setCurrentPage(1);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="aktivitas"
+                  />
+                </div>
+              </PageCardLimited>
+            </div>
+          </DefaultLayout>
+        )}
+      </div>
     </UserAuth>
   );
 }

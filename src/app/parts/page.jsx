@@ -6,9 +6,15 @@ import { useMediaQuery } from "react-responsive";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import UserAuth from "@/components/auth";
 import { CommonInput } from "@/components/input";
+import { FormInput } from "@/components/FormInput";
 import { CommonButtonFull } from "@/components/button";
 import { PageCardLimited } from "@/components/card";
 import { PageLoader, CardSkeleton, TableSkeleton } from "@/components/loader";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import StockInModal from "@/components/StockInModal";
+import StockOutModal from "@/components/StockOutModal";
+import PartsSimulationModal from "@/components/PartsSimulationModal";
 import { CustomModal } from "@/components/modal";
 import { NotifySuccess, NotifyError } from "@/utils/notify";
 import { useProvider } from "@/app/appcontext";
@@ -29,6 +35,8 @@ import {
   HiOutlineArrowUpTray,
   HiOutlineDocumentText,
   HiOutlineChartBar,
+  HiOutlinePlusCircle,
+  HiOutlineCalculator,
 } from "react-icons/hi2";
 import { BsCartPlus, BsBoxSeam } from "react-icons/bs";
 import { MdAddToPhotos } from "react-icons/md";
@@ -41,12 +49,16 @@ export default function ListPart() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [modalNewPart, setModalNewPart] = useState(false);
+  const [modalStockIn, setModalStockIn] = useState(false);
+  const [modalStockOut, setModalStockOut] = useState(false);
+  const [modalSimulation, setModalSimulation] = useState(false);
+  const [simulationItems, setSimulationItems] = useState([]);
   const [keyword, setKeyword] = useState("");
 
-  // Server-side pagination (15 items per page)
+  // Server-side pagination
   const [page, setPage] = useState(1);
   const [desktopPage, setDesktopPage] = useState(1);
-  const pageSize = 15;
+  const [pageSize, setPageSize] = useState(15);
   const [displayedParts, setDisplayedParts] = useState([]);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -74,7 +86,12 @@ export default function ListPart() {
   const [userLevel, setUserLevel] = useState("");
 
   // True Server-Side Fetch
-  const fetch_data = async (targetPage = 1, searchKeyword = keyword, isAppend = false) => {
+  const fetch_data = async (
+    targetPage = 1,
+    searchKeyword = keyword,
+    isAppend = false,
+    targetPerPage = pageSize,
+  ) => {
     if (isAppend) {
       setLoadingMore(true);
     } else {
@@ -84,7 +101,7 @@ export default function ListPart() {
     try {
       const response = await axios.post("/api/stocklist", {
         page: targetPage,
-        per_page: pageSize,
+        per_page: targetPerPage,
         search: searchKeyword,
         paginate: true,
       });
@@ -144,13 +161,15 @@ export default function ListPart() {
         fetch_data(page + 1, keyword, true);
       }
     },
-    [hasMore, loading, loadingMore, page, keyword]
+    [hasMore, loading, loadingMore, page, keyword],
   );
 
   useEffect(() => {
     const element = observerTarget.current;
     if (!element) return;
-    const observer = new IntersectionObserver(handleObserver, { threshold: 0.2 });
+    const observer = new IntersectionObserver(handleObserver, {
+      threshold: 0.2,
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, [handleObserver, isSmallScreen]);
@@ -160,12 +179,15 @@ export default function ListPart() {
   if (userLevel !== "" && parseInt(userLevel) > 3) {
     return (
       <UserAuth>
-        <div className="flex min-h-screen flex-col items-center justify-center p-6 text-center bg-whiten dark:bg-boxdark-2 text-black dark:text-white">
-          <div className="rounded-2xl border border-stroke bg-white p-8 shadow-sm dark:border-strokedark dark:bg-boxdark max-w-md">
-            <BsBoxSeam className="mx-auto text-4xl text-warning mb-3" />
-            <h2 className="text-lg font-bold mb-1">Akses Khusus Tim Pemeliharaan</h2>
-            <p className="text-xs text-body dark:text-bodydark mb-5 leading-relaxed">
-              Menu inventaris dan suku cadang hanya dapat diakses oleh teknisi dan tim pemeliharaan.
+        <div className="flex min-h-screen flex-col items-center justify-center bg-whiten p-6 text-center text-black dark:bg-boxdark-2 dark:text-white">
+          <div className="max-w-md rounded-2xl border border-stroke bg-white p-8 shadow-sm dark:border-strokedark dark:bg-boxdark">
+            <BsBoxSeam className="mx-auto mb-3 text-4xl text-warning" />
+            <h2 className="mb-1 text-lg font-bold">
+              Akses Khusus Tim Pemeliharaan
+            </h2>
+            <p className="mb-5 text-xs leading-relaxed text-body dark:text-bodydark">
+              Menu inventaris dan suku cadang hanya dapat diakses oleh teknisi
+              dan tim pemeliharaan.
             </p>
             <button
               type="button"
@@ -185,20 +207,20 @@ export default function ListPart() {
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
         {isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
-          <div className="flex flex-col min-h-screen pb-20">
+          <div className="flex min-h-screen flex-col pb-20">
             {/* Top Bar */}
             <div className="sticky top-0 z-40 border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80">
-              <div className="flex items-center justify-between mb-2">
+              <div className="mb-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => router.push("/")}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white"
+                    className="bg-gray-100 hover:bg-gray-200 flex h-9 w-9 items-center justify-center rounded-xl text-black dark:bg-meta-4 dark:text-white"
                   >
                     <HiArrowLeft className="text-lg" />
                   </button>
                   <div>
-                    <h1 className="text-base font-bold text-black dark:text-white leading-none">
+                    <h1 className="text-base font-bold leading-none text-black dark:text-white">
                       Suku Cadang & Stok
                     </h1>
                     <span className="text-[11px] text-body dark:text-bodydark">
@@ -211,15 +233,15 @@ export default function ListPart() {
                   <button
                     type="button"
                     onClick={() => setModalNewPart(true)}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm hover:bg-opacity-90 transition-all"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition-all hover:bg-opacity-90"
                     title="Tambah Part Baru"
                   >
                     <HiOutlinePlus className="text-lg" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => router.push("/partsout")}
-                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning/15 text-warning hover:bg-warning/25 transition-all"
+                    onClick={() => setModalStockOut(true)}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-warning/15 text-warning transition-all hover:bg-warning/25"
                     title="Stock Out"
                   >
                     <BsCartPlus className="text-lg" />
@@ -228,32 +250,29 @@ export default function ListPart() {
               </div>
 
               {/* Search Bar */}
-              <div className="relative">
-                <CommonInput
-                  input={keyword}
-                  type="text"
-                  onInputChange={handleSearchChange}
-                  placeholder="Cari suku cadang, part no, lokasi..."
-                >
-                  <HiOutlineSearch className="text-body dark:text-bodydark" />
-                </CommonInput>
-              </div>
+              <FormInput
+                value={keyword}
+                type="text"
+                onChange={handleSearchChange}
+                placeholder="Cari suku cadang, part no, lokasi..."
+                icon={<HiOutlineSearch />}
+              />
             </div>
 
             {/* Quick Filter & Shortcuts (Hanya untuk Level <= 2) */}
             {parseInt(userLevel) <= 2 && (
-              <div className="flex items-center gap-2 px-4 py-2 overflow-x-auto scrollbar-none text-xs">
+              <div className="scrollbar-none flex items-center gap-2 overflow-x-auto px-4 py-2 text-xs">
                 <button
                   type="button"
                   onClick={() => router.push("/partsusage")}
                   className="flex shrink-0 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 font-semibold text-primary shadow-sm dark:bg-primary/20 dark:text-primary"
                 >
-                  <HiOutlineChartBar className="text-primary text-sm" />
+                  <HiOutlineChartBar className="text-sm text-primary" />
                   <span>Summary Penggunaan</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push("/partsin")}
+                  onClick={() => setModalStockIn(true)}
                   className="flex shrink-0 items-center gap-1.5 rounded-full border border-stroke bg-white px-3 py-1.5 font-medium text-black shadow-sm dark:border-strokedark dark:bg-boxdark dark:text-white"
                 >
                   <HiOutlineArrowDownTray className="text-success" />
@@ -261,7 +280,7 @@ export default function ListPart() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => router.push("/partsout")}
+                  onClick={() => setModalStockOut(true)}
                   className="flex shrink-0 items-center gap-1.5 rounded-full border border-stroke bg-white px-3 py-1.5 font-medium text-black shadow-sm dark:border-strokedark dark:bg-boxdark dark:text-white"
                 >
                   <HiOutlineArrowUpTray className="text-warning" />
@@ -287,12 +306,12 @@ export default function ListPart() {
             )}
 
             {/* List of Spare Part Cards */}
-            <div className="p-4 space-y-2.5">
+            <div className="space-y-2.5 p-4">
               {loading && displayedParts.length === 0 ? (
                 <CardSkeleton count={5} />
               ) : displayedParts.length === 0 ? (
                 <div className="rounded-2xl border border-stroke bg-white p-8 text-center dark:border-strokedark dark:bg-boxdark">
-                  <BsBoxSeam className="mx-auto text-3xl opacity-20 mb-2" />
+                  <BsBoxSeam className="mx-auto mb-2 text-3xl opacity-20" />
                   <span className="text-xs text-body dark:text-bodydark">
                     Tidak ada suku cadang yang cocok dengan pencarian.
                   </span>
@@ -304,11 +323,11 @@ export default function ListPart() {
                     <div
                       key={index}
                       onClick={() => router.push(`/parts/${item["id_part"]}`)}
-                      className="group cursor-pointer rounded-2xl border border-stroke bg-white p-3.5 shadow-sm hover:border-primary hover:shadow dark:border-strokedark dark:bg-boxdark dark:hover:border-primary transition-all active:scale-[0.99]"
+                      className="group cursor-pointer rounded-2xl border border-stroke bg-white p-3.5 shadow-sm transition-all hover:border-primary hover:shadow active:scale-[0.99] dark:border-strokedark dark:bg-boxdark dark:hover:border-primary"
                     >
-                      <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <div className="mb-1.5 flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-bold text-black dark:text-white leading-tight truncate">
+                          <h3 className="truncate text-sm font-bold leading-tight text-black dark:text-white">
                             {item["description"]}
                           </h3>
                           {item["vendor_code"] && (
@@ -318,7 +337,7 @@ export default function ListPart() {
                           )}
                         </div>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold shrink-0 ${
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${
                             available > 0
                               ? "bg-success/15 text-success"
                               : "bg-danger/15 text-danger"
@@ -334,11 +353,11 @@ export default function ListPart() {
                           <span>{item["location"] || "Lokasi -"}</span>
                         </div>
                         {item["remark"] && (
-                          <span className="truncate max-w-[150px] italic opacity-80">
+                          <span className="max-w-[150px] truncate italic opacity-80">
                             {item["remark"]}
                           </span>
                         )}
-                        <HiOutlineArrowRight className="text-xs group-hover:translate-x-1 transition-transform" />
+                        <HiOutlineArrowRight className="text-xs transition-transform group-hover:translate-x-1" />
                       </div>
                     </div>
                   );
@@ -348,7 +367,7 @@ export default function ListPart() {
               {/* Infinite Scroll Trigger */}
               <div ref={observerTarget} className="py-2 text-center">
                 {loadingMore && (
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent mx-auto" />
+                  <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 )}
               </div>
             </div>
@@ -357,109 +376,87 @@ export default function ListPart() {
           /* ================= DESKTOP VIEW ================= */
           <DefaultLayout>
             <div className="mx-auto max-w-7xl space-y-6">
-              {/* Header & Quick Action Buttons */}
+              {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className="text-xl font-bold text-black dark:text-white">
                     Manajemen Stok & Suku Cadang
                   </h1>
                   <p className="text-xs text-body dark:text-bodydark">
-                    Katalog inventory suku cadang dan pemantauan pergerakan stok barang
+                    Katalog inventory suku cadang dan pemantauan pergerakan stok
+                    barang
                   </p>
                 </div>
-
-                {parseInt(userLevel) <= 2 && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setModalNewPart(true)}
-                      className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow hover:bg-opacity-90 active:scale-[0.99] transition-all"
-                    >
-                      <MdAddToPhotos className="text-base" />
-                      <span>Tambah Part Baru</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => router.push("/partsin")}
-                      className="flex items-center gap-2 rounded-xl border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:bg-meta-4/20 transition-all shadow-sm"
-                    >
-                      <HiOutlineArrowDownTray className="text-success text-base" />
-                      <span>Stock In</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => router.push("/partsout")}
-                      className="flex items-center gap-2 rounded-xl border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:bg-meta-4/20 transition-all shadow-sm"
-                    >
-                      <BsCartPlus className="text-warning text-base" />
-                      <span>Stock Out</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => router.push("/partsorder")}
-                      className="flex items-center gap-2 rounded-xl border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:bg-meta-4/20 transition-all shadow-sm"
-                    >
-                      <HiOutlineDocumentText className="text-primary text-base" />
-                      <span>PO Order</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => router.push("/partstransaction")}
-                      className="flex items-center gap-2 rounded-xl border border-stroke bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:bg-meta-4/20 transition-all shadow-sm"
-                    >
-                      <BsBoxSeam className="text-meta-5 text-base" />
-                      <span>Mutasi Stok</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => router.push("/partsusage")}
-                      className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-all shadow-sm"
-                    >
-                      <HiOutlineChartBar className="text-primary text-base" />
-                      <span>Summary Penggunaan</span>
-                    </button>
-                  </div>
-                )}
               </div>
 
               {/* Data Table Card */}
               <PageCardLimited>
                 <div className="space-y-4">
-                  {/* Search Bar & Summary */}
+                  {/* Search Bar & Option Menu */}
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
                     <div className="w-full sm:w-80">
-                      <CommonInput
-                        input={keyword}
+                      <FormInput
+                        value={keyword}
                         type="text"
-                        onInputChange={handleSearchChange}
+                        onChange={handleSearchChange}
                         placeholder="Cari deskripsi, kode part, lokasi..."
-                      >
-                        <HiOutlineSearch className="text-body dark:text-bodydark" />
-                      </CommonInput>
+                        icon={<HiOutlineSearch />}
+                      />
                     </div>
 
-                    <span className="text-xs text-body dark:text-bodydark">
-                      Menampilkan {displayedParts.length} dari {totalCount} total suku cadang
-                    </span>
+                    {parseInt(userLevel) <= 2 && (
+                      <OptionDropdown
+                        label="Option"
+                        items={[
+                          {
+                            label: "Tambah Part Baru",
+                            icon: <HiOutlinePlusCircle className="text-primary" />,
+                            onClick: () => setModalNewPart(true),
+                          },
+                          {
+                            label: "Stock In",
+                            icon: (
+                              <HiOutlineArrowDownTray className="text-success" />
+                            ),
+                            onClick: () => setModalStockIn(true),
+                          },
+                          {
+                            label: "Stock Out",
+                            icon: <BsCartPlus className="text-warning" />,
+                            onClick: () => setModalStockOut(true),
+                          },
+                          {
+                            label: "Simulasi Kebutuhan",
+                            icon: <HiOutlineCalculator className="text-meta-5" />,
+                            onClick: () => setModalSimulation(true),
+                          },
+                        ]}
+                      />
+                    )}
                   </div>
 
                   {/* Table */}
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-clip">
                     <table className="w-full table-auto text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                          <th className="py-3 px-4 font-semibold">Deskripsi Suku Cadang</th>
-                          <th className="py-3 px-4 font-semibold">Part No / Detail</th>
-                          <th className="py-3 px-4 font-semibold">Remark</th>
-                          <th className="py-3 px-4 font-semibold text-center">Stok Tersedia</th>
-                          <th className="py-3 px-4 font-semibold">Satuan</th>
-                          <th className="py-3 px-4 font-semibold">Lokasi Simpan</th>
-                          <th className="py-3 px-4 font-semibold text-center">Aksi</th>
+                      <thead className="sticky top-[70px] z-20 bg-slate-100 shadow-xs dark:bg-boxdark-2">
+                        <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            Deskripsi Suku Cadang
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            Part No / Detail
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Remark</th>
+                          <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
+                            Stok Tersedia
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Satuan</th>
+                          <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                            Lokasi Simpan
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
+                            Aksi
+                          </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-stroke dark:divide-strokedark">
@@ -471,29 +468,37 @@ export default function ListPart() {
                           </tr>
                         ) : displayedParts.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="py-8 text-center text-body dark:text-bodydark">
-                              Tidak ada suku cadang yang sesuai kriteria pencarian.
+                            <td
+                              colSpan={7}
+                              className="py-8 text-center text-body dark:text-bodydark"
+                            >
+                              Tidak ada suku cadang yang sesuai kriteria
+                              pencarian.
                             </td>
                           </tr>
                         ) : (
                           displayedParts.map((item, index) => {
-                            const available = Number(item["available_quantity"] || 0);
+                            const available = Number(
+                              item["available_quantity"] || 0,
+                            );
                             return (
                               <tr
                                 key={index}
-                                onClick={() => router.push(`/parts/${item["id_part"]}`)}
-                                className="cursor-pointer hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
+                                onClick={() =>
+                                  router.push(`/parts/${item["id_part"]}`)
+                                }
+                                className="hover:bg-gray-50 cursor-pointer transition-colors dark:hover:bg-meta-4/10"
                               >
-                                <td className="py-3 px-4 font-semibold text-black dark:text-white">
+                                <td className="px-4 py-3 font-semibold text-black dark:text-white">
                                   {item["description"]}
                                 </td>
-                                <td className="py-3 px-4 font-mono text-body dark:text-bodydark">
+                                <td className="font-mono px-4 py-3 text-body dark:text-bodydark">
                                   {item["vendor_code"] || "-"}
                                 </td>
-                                <td className="py-3 px-4 text-body dark:text-bodydark">
+                                <td className="px-4 py-3 text-body dark:text-bodydark">
                                   {item["remark"] || "-"}
                                 </td>
-                                <td className="py-3 px-4 text-center">
+                                <td className="px-4 py-3 text-center">
                                   <span
                                     className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${
                                       available > 0
@@ -504,20 +509,20 @@ export default function ListPart() {
                                     {available}
                                   </span>
                                 </td>
-                                <td className="py-3 px-4 text-body dark:text-bodydark">
+                                <td className="px-4 py-3 text-body dark:text-bodydark">
                                   {item["unit"] || "pcs"}
                                 </td>
-                                <td className="py-3 px-4 text-body dark:text-bodydark">
+                                <td className="px-4 py-3 text-body dark:text-bodydark">
                                   {item["location"] || "-"}
                                 </td>
-                                <td className="py-3 px-4 text-center">
+                                <td className="px-4 py-3 text-center">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       router.push(`/parts/${item["id_part"]}`);
                                     }}
-                                    className="rounded-lg border border-stroke px-2.5 py-1 text-[11px] font-semibold text-primary hover:bg-primary hover:text-white dark:border-strokedark transition-colors"
+                                    className="rounded-lg border border-stroke px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors hover:bg-primary hover:text-white dark:border-strokedark"
                                   >
                                     Detail Stok
                                   </button>
@@ -530,40 +535,55 @@ export default function ListPart() {
                     </table>
                   </div>
 
-                  {/* Desktop Server-Side Pagination Controls (15 items per page) */}
-                  {totalPages > 1 && (
-                    <div className="flex items-center justify-between border-t border-stroke pt-4 dark:border-strokedark text-xs">
-                      <span className="text-body dark:text-bodydark">
-                        Halaman {desktopPage} dari {totalPages} (Total {totalCount} item)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={desktopPage <= 1 || loading}
-                          onClick={() => fetch_data(desktopPage - 1, keyword, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Sebelumnya
-                        </button>
-                        <span className="px-2 font-medium">
-                          {desktopPage} / {totalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={desktopPage >= totalPages || loading}
-                          onClick={() => fetch_data(desktopPage + 1, keyword, false)}
-                          className="rounded-lg border border-stroke px-3 py-1.5 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-                        >
-                          Selanjutnya
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Desktop Server-Side Pagination Controls */}
+                  <Pagination
+                    currentPage={desktopPage}
+                    totalItems={totalCount}
+                    itemsPerPage={pageSize}
+                    onPageChange={(newPage) =>
+                      fetch_data(newPage, keyword, false, pageSize)
+                    }
+                    onItemsPerPageChange={(newSize) => {
+                      setPageSize(newSize);
+                      fetch_data(1, keyword, false, newSize);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="item"
+                  />
                 </div>
               </PageCardLimited>
             </div>
           </DefaultLayout>
         )}
+
+        {/* Modal Stock In */}
+        <StockInModal
+          isOpen={modalStockIn}
+          initialItems={simulationItems}
+          onClose={() => {
+            setModalStockIn(false);
+            setSimulationItems([]);
+          }}
+          onSuccess={() => fetch_data(desktopPage, keyword, false, pageSize)}
+        />
+
+        {/* Modal Stock Out */}
+        <StockOutModal
+          isOpen={modalStockOut}
+          onClose={() => setModalStockOut(false)}
+          onSuccess={() => fetch_data(desktopPage, keyword, false, pageSize)}
+        />
+
+        {/* Modal Simulasi Kebutuhan */}
+        <PartsSimulationModal
+          isOpen={modalSimulation}
+          onClose={() => setModalSimulation(false)}
+          onProceedToDPM={(items) => {
+            setSimulationItems(items);
+            setModalSimulation(false);
+            setModalStockIn(true);
+          }}
+        />
 
         {/* Modal New Part */}
         <CustomModal
@@ -573,13 +593,14 @@ export default function ListPart() {
           onClose={() => setModalNewPart(false)}
         >
           <div className="space-y-4">
-            <p className="text-xs text-body dark:text-bodydark pb-2 border-b border-stroke/60 dark:border-strokedark/60">
-              Lengkapi rincian suku cadang untuk dimasukkan ke dalam katalog master sistem inventaris.
+            <p className="border-b border-stroke/60 pb-2 text-xs text-body dark:border-strokedark/60 dark:text-bodydark">
+              Lengkapi rincian suku cadang untuk dimasukkan ke dalam katalog
+              master sistem inventaris.
             </p>
 
             <div className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold text-black dark:text-white mb-1">
+                <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
                   Deskripsi / Nama Part <span className="text-danger">*</span>
                 </label>
                 <CommonInput
@@ -591,14 +612,18 @@ export default function ListPart() {
                   error={inputNewDataError.descriptionError}
                   errorMessage="Deskripsi wajib diisi"
                   onChg={() =>
-                    setInputNewDataError((prev) => ({ ...prev, descriptionError: false }))
+                    setInputNewDataError((prev) => ({
+                      ...prev,
+                      descriptionError: false,
+                    }))
                   }
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-black dark:text-white mb-1">
-                  Part Number / Detail Vendor <span className="text-danger">*</span>
+                <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
+                  Part Number / Detail Vendor{" "}
+                  <span className="text-danger">*</span>
                 </label>
                 <CommonInput
                   placeholder="Nomor part vendor / kode pabrikan..."
@@ -609,14 +634,17 @@ export default function ListPart() {
                   error={inputNewDataError.codeError}
                   errorMessage="Part Number wajib diisi"
                   onChg={() =>
-                    setInputNewDataError((prev) => ({ ...prev, codeError: false }))
+                    setInputNewDataError((prev) => ({
+                      ...prev,
+                      codeError: false,
+                    }))
                   }
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-[11px] font-semibold text-black dark:text-white mb-1">
+                  <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
                     Satuan Unit <span className="text-danger">*</span>
                   </label>
                   <CommonInput
@@ -628,12 +656,15 @@ export default function ListPart() {
                     error={inputNewDataError.unitError}
                     errorMessage="Satuan wajib diisi"
                     onChg={() =>
-                      setInputNewDataError((prev) => ({ ...prev, unitError: false }))
+                      setInputNewDataError((prev) => ({
+                        ...prev,
+                        unitError: false,
+                      }))
                     }
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-black dark:text-white mb-1">
+                  <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
                     Lokasi Rak / Gudang <span className="text-danger">*</span>
                   </label>
                   <CommonInput
@@ -645,14 +676,17 @@ export default function ListPart() {
                     error={inputNewDataError.locationError}
                     errorMessage="Lokasi wajib diisi"
                     onChg={() =>
-                      setInputNewDataError((prev) => ({ ...prev, locationError: false }))
+                      setInputNewDataError((prev) => ({
+                        ...prev,
+                        locationError: false,
+                      }))
                     }
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-black dark:text-white mb-1">
+                <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
                   Catatan / Remark <span className="text-danger">*</span>
                 </label>
                 <CommonInput
@@ -664,17 +698,20 @@ export default function ListPart() {
                   error={inputNewDataError.remarkError}
                   errorMessage="Catatan wajib diisi"
                   onChg={() =>
-                    setInputNewDataError((prev) => ({ ...prev, remarkError: false }))
+                    setInputNewDataError((prev) => ({
+                      ...prev,
+                      remarkError: false,
+                    }))
                   }
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-stroke/60 dark:border-strokedark/60 flex items-center justify-end gap-2.5">
+            <div className="flex items-center justify-end gap-2.5 border-t border-stroke/60 pt-3 dark:border-strokedark/60">
               <button
                 type="button"
                 onClick={() => setModalNewPart(false)}
-                className="rounded-xl border border-stroke px-4 py-2.5 text-xs font-semibold text-body hover:bg-gray-100 dark:border-strokedark dark:text-bodydark dark:hover:bg-meta-4 transition"
+                className="hover:bg-gray-100 rounded-xl border border-stroke px-4 py-2.5 text-xs font-semibold text-body transition dark:border-strokedark dark:text-bodydark dark:hover:bg-meta-4"
               >
                 Batal
               </button>
@@ -702,7 +739,9 @@ export default function ListPart() {
                       data: inputNewData,
                     });
                     if (res.status === 200) {
-                      NotifySuccess(res.data.response || "Part berhasil ditambahkan");
+                      NotifySuccess(
+                        res.data.response || "Part berhasil ditambahkan",
+                      );
                       setModalNewPart(false);
                       setInputNewData({
                         description: "",
