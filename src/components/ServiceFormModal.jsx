@@ -6,6 +6,7 @@ import CustomModal from "@/components/CustomModal";
 import { FormInput, SearchDropdownInput } from "@/components/FormInput";
 import SubmitButton from "@/components/SubmitButton";
 import { GetUniqueId } from "@/utils/uniqid";
+import { getLocalTimestamp } from "@/utils/dateformat";
 import { NotifySuccess, NotifyError } from "@/utils/notify";
 import {
   HiOutlineWrenchScrewdriver,
@@ -261,6 +262,7 @@ export default function ServiceFormModal({
           date: serviceDate,
           list: inputData,
           uid,
+          clientTime: getLocalTimestamp(),
         });
         if (response.status === 200) {
           NotifySuccess(

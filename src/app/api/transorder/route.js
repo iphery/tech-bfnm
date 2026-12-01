@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { resolveLocalTimestamp } from '@/utils/dateformat';
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { date, dpm, order: orders, uid } = body;
+    const { date, dpm, order: orders, uid, clientTime } = body;
 
     const cleanDpm = String(dpm || "").trim();
     if (!date || !cleanDpm || !Array.isArray(orders) || orders.length === 0) {
@@ -29,10 +30,8 @@ export async function POST(request) {
       );
     }
 
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const created_at = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-    const baseId = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const created_at = resolveLocalTimestamp(clientTime);
+    const baseId = created_at.replace(/[-: ]/g, '');
     const id_register = `P${baseId}`;
 
     await pool.query(

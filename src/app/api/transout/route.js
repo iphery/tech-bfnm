@@ -1,16 +1,15 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { allocateFifoOut } from '@/lib/fifo';
+import { resolveLocalTimestamp } from '@/utils/dateformat';
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { date, receiver, serviceId: id_service, assetId: id_asset, category, order: orders, uid } = body;
+    const { date, receiver, serviceId: id_service, assetId: id_asset, category, order: orders, uid, clientTime } = body;
 
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const created = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-    const baseId = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const created = resolveLocalTimestamp(clientTime);
+    const baseId = created.replace(/[-: ]/g, '');
 
     if (Array.isArray(orders)) {
       for (let i = 0; i < orders.length; i++) {

@@ -36,12 +36,9 @@ export default function DetailAsset({ params }) {
     setIsClient(true);
   }, []);
 
-  if (!isClient) {
-    return null;
-  }
   return (
     <UserAuth>
-      {isSmallScreen ? (
+      {isClient && isSmallScreen ? (
         <DetailAssetMobile idAsset={params.idAsset} />
       ) : (
         <DetailAssetWeb idAsset={params.idAsset} />

@@ -204,12 +204,10 @@ export default function ListAsset() {
     };
   }, [hasMore, loading, loadingMore, search, isSmallScreen, ready, pageSize]);
 
-  if (!isClient) return null;
-
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           <div className="pb-16">
             {/* Mobile Header */}
             <header className="sticky top-0 z-40 flex items-center justify-between border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80">

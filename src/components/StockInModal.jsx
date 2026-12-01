@@ -10,6 +10,7 @@ import {
 } from "@/components/FormInput";
 import SubmitButton from "@/components/SubmitButton";
 import { NotifyError, NotifySuccess } from "@/utils/notify";
+import { getLocalTimestamp } from "@/utils/dateformat";
 import { HiOutlineSearch, HiOutlineTrash } from "react-icons/hi";
 import { HiOutlineArrowDownTray } from "react-icons/hi2";
 import { IoWarningSharp } from "react-icons/io5";
@@ -233,6 +234,7 @@ export default function StockInModal({ isOpen, onClose, onSuccess, initialItems 
         dpm: inputDPM,
         order: listOrder,
         uid: parseUser[0]?.Uid || "",
+        clientTime: getLocalTimestamp(),
       });
 
       if (res.status === 200) {

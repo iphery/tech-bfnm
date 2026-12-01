@@ -6,6 +6,7 @@ import CustomModal from "@/components/CustomModal";
 import { FormInput, SearchDropdownInput } from "@/components/FormInput";
 import SubmitButton from "@/components/SubmitButton";
 import { NotifyError, NotifySuccess, AlertMessage } from "@/utils/notify";
+import { getLocalTimestamp } from "@/utils/dateformat";
 import { HiOutlineSearch, HiOutlineTrash } from "react-icons/hi";
 import { BsCartPlus } from "react-icons/bs";
 import { TbArrowsExchange2 } from "react-icons/tb";
@@ -219,6 +220,7 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
         assetId: dataAsset.id_asset,
         order: listOrder,
         uid: parseUser[0]?.Uid || "",
+        clientTime: getLocalTimestamp(),
       });
 
       if (res.status === 200) {

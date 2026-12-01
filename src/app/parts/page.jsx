@@ -174,8 +174,6 @@ export default function ListPart() {
     return () => observer.disconnect();
   }, [handleObserver, isSmallScreen]);
 
-  if (!isClient) return null;
-
   if (userLevel !== "" && parseInt(userLevel) > 3) {
     return (
       <UserAuth>
@@ -205,7 +203,7 @@ export default function ListPart() {
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
           <div className="flex min-h-screen flex-col pb-20">
             {/* Top Bar */}

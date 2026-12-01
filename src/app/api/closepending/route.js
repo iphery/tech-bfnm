@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { resolveLocalTimestamp } from "@/utils/dateformat";
 
 export async function POST(req) {
   try {
-    const { uid } = await req.json();
+    const { uid, clientTime } = await req.json();
     if (!uid) {
       return NextResponse.json({ response: "NO_UID" });
     }
@@ -17,7 +18,7 @@ export async function POST(req) {
     const divisi = user.divisi;
     const level = Number(user.Level);
     const name = user.Name;
-    const now = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const now = resolveLocalTimestamp(clientTime);
 
     if (level === 4) {
       let requests = [];

@@ -226,3 +226,18 @@ export const getCurrentTimeFromDatetime = (datetime) => {
   const seconds = String(now.getSeconds()).padStart(2, "0");
   return `${hours}:${minutes}:${seconds}`;
 };
+
+export const getLocalTimestamp = (date = new Date()) => {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+};
+
+export const resolveLocalTimestamp = (clientTime) => {
+  if (typeof clientTime === "string") {
+    const normalized = clientTime.trim().replace("T", " ").slice(0, 19);
+    if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(normalized)) {
+      return normalized;
+    }
+  }
+  return getLocalTimestamp(new Date());
+};

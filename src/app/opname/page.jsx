@@ -12,7 +12,7 @@ import CustomModal from "@/components/CustomModal";
 import SubmitButton from "@/components/SubmitButton";
 import { PageCardLimited } from "@/components/card";
 import { CardSkeleton, TableSkeleton } from "@/components/loader";
-import { formatDateTime, shortDate } from "@/utils/dateformat";
+import { formatDateTime, shortDate, getLocalTimestamp } from "@/utils/dateformat";
 import { NotifySuccess, NotifyError } from "@/utils/notify";
 
 // Icons
@@ -143,6 +143,7 @@ export default function StockOpnamePage() {
         start: startDate,
         end: endDate,
         uid: parseUser[0]?.Uid || "",
+        clientTime: getLocalTimestamp(),
       });
 
       if (res.status === 200) {
@@ -201,12 +202,10 @@ export default function StockOpnamePage() {
     return () => observer.unobserve(element);
   }, [handleObserver]);
 
-  if (!isClient) return null;
-
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
           <div className="flex min-h-screen flex-col pb-20">
             {/* Top Bar */}

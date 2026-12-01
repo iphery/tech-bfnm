@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { resolveLocalTimestamp } from "@/utils/dateformat";
 
 export async function POST(req) {
   try {
-    const { idRequest, status, solution, uid, receivePart } = await req.json();
+    const { idRequest, status, solution, uid, receivePart, clientTime } = await req.json();
     if (!idRequest || !status) {
       return NextResponse.json({ error: 1, response: "Missing parameters" }, { status: 400 });
     }
@@ -23,7 +24,7 @@ export async function POST(req) {
     const reqData = requests[0];
     const idAsset = reqData.ID_Asset;
     const type = reqData.Maintenance_Type;
-    const now = new Date().toISOString().slice(0, 19).replace("T", " ");
+    const now = resolveLocalTimestamp(clientTime);
 
     let message = "";
     let error = 0;

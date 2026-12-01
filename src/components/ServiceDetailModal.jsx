@@ -5,7 +5,7 @@ import axios from "axios";
 import CustomModal from "@/components/CustomModal";
 import { FormInput, FormCurrencyInput, FormSelect } from "@/components/FormInput";
 import SubmitButton from "@/components/SubmitButton";
-import { formatDate } from "@/utils/dateformat";
+import { formatDate, getLocalTimestamp } from "@/utils/dateformat";
 import { NotifyError, NotifySuccess } from "@/utils/notify";
 import {
   HiOutlineTrash,
@@ -154,6 +154,7 @@ export default function ServiceDetailModal({
         date: dateReceive,
         list: listData,
         uid: parseUser[0]?.Uid || "",
+        clientTime: getLocalTimestamp(),
       });
 
       if (res.status === 200) {

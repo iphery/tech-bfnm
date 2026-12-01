@@ -534,12 +534,10 @@ export default function MaintenanceSchedulePage() {
     </div>
   );
 
-  if (!isClient) return null;
-
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
           <div className="flex flex-col min-h-screen pb-20">
             {/* Top Bar */}

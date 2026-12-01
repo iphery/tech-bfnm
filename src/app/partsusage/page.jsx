@@ -238,8 +238,6 @@ export default function PartsUsageSummaryPage() {
     },
   ];
 
-  if (!isClient) return null;
-
   // Role Restriction: Role Level <= 2 only
   if (userLevel !== "" && parseInt(userLevel, 10) > 2) {
     return (
@@ -267,7 +265,7 @@ export default function PartsUsageSummaryPage() {
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
           <div className="flex flex-col min-h-screen pb-20">
             {/* Top Bar */}

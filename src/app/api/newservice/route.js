@@ -1,30 +1,30 @@
 import { NextResponse } from "next/server";
 import pool from "@/lib/db";
 import { ensureServiceSchema } from "@/lib/serviceSchema";
+import { resolveLocalTimestamp } from "@/utils/dateformat";
 
 export async function POST(request) {
   try {
     await ensureServiceSchema(pool);
 
     const body = await request.json();
-    const { date, list, uid } = body;
+    const { date, list, uid, clientTime } = body;
 
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    const yy = String(now.getFullYear()).slice(-2);
-    const mm = pad(now.getMonth() + 1);
-    const dd = pad(now.getDate());
-    const hh = pad(now.getHours());
-    const min = pad(now.getMinutes());
-    const ss = pad(now.getSeconds());
+    const created_at = resolveLocalTimestamp(clientTime);
+    const baseId = created_at.replace(/[-: ]/g, "");
+    const yy = baseId.slice(2, 4);
+    const mm = baseId.slice(4, 6);
+    const dd = baseId.slice(6, 8);
+    const hh = baseId.slice(8, 10);
+    const min = baseId.slice(10, 12);
+    const ss = baseId.slice(12, 14);
 
-    const created_at = `${now.getFullYear()}-${mm}-${dd} ${hh}:${min}:${ss}`;
     const id_register = `DPS${yy}${mm}${dd}${hh}${min}${ss}`;
 
     await pool.query(
       `INSERT INTO service (id_register, date_issued, status, created_by, created_at)
        VALUES (?, ?, 0, ?, ?)`,
-      [id_register, date || `${now.getFullYear()}-${mm}-${dd}`, uid, created_at]
+      [id_register, date || created_at.slice(0, 10), uid, created_at]
     );
 
     if (Array.isArray(list)) {

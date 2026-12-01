@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useMediaQuery } from "react-responsive";
 import UserAuth from "@/components/auth";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
-import { PageCard } from "@/components/card";
-import { CommonInput } from "@/components/input";
-import { CustomModal } from "@/components/modal";
-import { PageLoader, DetailSkeleton } from "@/components/loader";
+import { PageCardLimited } from "@/components/card";
+import { FormInput } from "@/components/FormInput";
+import OptionDropdown from "@/components/OptionDropdown";
+import CustomModal from "@/components/CustomModal";
+import { DetailSkeleton } from "@/components/loader";
 import { formatDateLocal } from "@/utils/dateformat";
 import { NotifyError, NotifySuccess } from "@/utils/notify";
 import Lightbox from "yet-another-react-lightbox";
@@ -45,7 +46,11 @@ import { BsBoxSeam, BsShieldCheck, BsExclamationCircle } from "react-icons/bs";
 // Helper to resolve image URL
 function getPartImageUrl(img) {
   if (!img) return null;
-  if (img.startsWith("http://") || img.startsWith("https://") || img.startsWith("data:")) {
+  if (
+    img.startsWith("http://") ||
+    img.startsWith("https://") ||
+    img.startsWith("data:")
+  ) {
     return img;
   }
   if (img.startsWith("/images/parts/")) {
@@ -56,12 +61,18 @@ function getPartImageUrl(img) {
 }
 
 // Visual Trend Chart, Projections & Decision Component
-function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availableStock = 0, isImport = false }) {
+function AnalyticsDashboard({
+  analytics,
+  unit = "pcs",
+  isMobile = false,
+  availableStock = 0,
+  isImport = false,
+}) {
   if (!analytics) return null;
 
   const maxVal = Math.max(
     ...(analytics.monthly_trend?.map((m) => m.consumed) || [0]),
-    1
+    1,
   );
 
   const statusConfig = {
@@ -89,19 +100,29 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
 
   // Import Lead Time Projections (3 & 6 Months)
   const amcVal = Number(analytics.amc || 0);
-  const need3Months = analytics.import_projection?.need_3_months ?? Math.ceil(amcVal * 3);
-  const need6Months = analytics.import_projection?.need_6_months ?? Math.ceil(amcVal * 6);
-  const reorder3Months = analytics.import_projection?.suggested_reorder_3_months ?? Math.max(0, need3Months - availableStock);
-  const reorder6Months = analytics.import_projection?.suggested_reorder_6_months ?? Math.max(0, need6Months - availableStock);
+  const need3Months =
+    analytics.import_projection?.need_3_months ?? Math.ceil(amcVal * 3);
+  const need6Months =
+    analytics.import_projection?.need_6_months ?? Math.ceil(amcVal * 6);
+  const reorder3Months =
+    analytics.import_projection?.suggested_reorder_3_months ??
+    Math.max(0, need3Months - availableStock);
+  const reorder6Months =
+    analytics.import_projection?.suggested_reorder_6_months ??
+    Math.max(0, need6Months - availableStock);
 
   return (
     <div className="space-y-4">
       {/* KPI Metric Cards */}
-      <div className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4"} gap-3`}>
+      <div
+        className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4"} gap-3`}
+      >
         {/* Metric 1: Pemakaian Bulan Ini */}
         <div className="rounded-2xl border border-stroke bg-white p-3.5 shadow-sm dark:border-strokedark dark:bg-boxdark">
-          <div className="flex items-center justify-between text-body dark:text-bodydark mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Bulan Ini</span>
+          <div className="mb-2 flex items-center justify-between text-body dark:text-bodydark">
+            <span className="text-[11px] font-bold uppercase tracking-wider">
+              Bulan Ini
+            </span>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <HiOutlineArrowTrendingUp className="text-sm" />
             </div>
@@ -110,7 +131,9 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
             <span className="text-xl font-extrabold text-black dark:text-white">
               {analytics.current_month_usage}
             </span>
-            <span className="text-xs font-semibold text-body dark:text-bodydark">{unit}</span>
+            <span className="text-xs font-semibold text-body dark:text-bodydark">
+              {unit}
+            </span>
           </div>
           <span className="mt-1 block text-[10px] text-body dark:text-bodydark">
             Pemakaian bulan berjalan
@@ -119,8 +142,10 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
 
         {/* Metric 2: Rata-rata Pemakaian (AMC) */}
         <div className="rounded-2xl border border-stroke bg-white p-3.5 shadow-sm dark:border-strokedark dark:bg-boxdark">
-          <div className="flex items-center justify-between text-body dark:text-bodydark mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Rata-rata (AMC)</span>
+          <div className="mb-2 flex items-center justify-between text-body dark:text-bodydark">
+            <span className="text-[11px] font-bold uppercase tracking-wider">
+              Rata-rata (AMC)
+            </span>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-meta-5/10 text-meta-5">
               <HiOutlineChartBar className="text-sm" />
             </div>
@@ -129,7 +154,9 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
             <span className="text-xl font-extrabold text-black dark:text-white">
               {analytics.amc}
             </span>
-            <span className="text-xs font-semibold text-body dark:text-bodydark">{unit}/bln</span>
+            <span className="text-xs font-semibold text-body dark:text-bodydark">
+              {unit}/bln
+            </span>
           </div>
           <span className="mt-1 block text-[10px] text-body dark:text-bodydark">
             Rata-rata 6 bulan terakhir
@@ -138,8 +165,10 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
 
         {/* Metric 3: Estimasi Kebutuhan Sebulan */}
         <div className="rounded-2xl border border-stroke bg-white p-3.5 shadow-sm dark:border-strokedark dark:bg-boxdark">
-          <div className="flex items-center justify-between text-body dark:text-bodydark mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Kebutuhan / Bln</span>
+          <div className="mb-2 flex items-center justify-between text-body dark:text-bodydark">
+            <span className="text-[11px] font-bold uppercase tracking-wider">
+              Kebutuhan / Bln
+            </span>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-meta-3/10 text-meta-3">
               <BsBoxSeam className="text-sm" />
             </div>
@@ -148,7 +177,9 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
             <span className="text-xl font-extrabold text-black dark:text-white">
               {analytics.recommended_monthly_need}
             </span>
-            <span className="text-xs font-semibold text-body dark:text-bodydark">{unit}</span>
+            <span className="text-xs font-semibold text-body dark:text-bodydark">
+              {unit}
+            </span>
           </div>
           <span className="mt-1 block text-[10px] text-body dark:text-bodydark">
             Estimasi buffer operasional
@@ -156,157 +187,199 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
         </div>
 
         {/* Metric 4: Rekomendasi Restock */}
-        <div className={`rounded-2xl border p-3.5 shadow-sm ${currentStatus.bg}`}>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Keputusan Stok</span>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${currentStatus.pill}`}>
+        <div
+          className={`rounded-2xl border p-3.5 shadow-sm ${currentStatus.bg}`}
+        >
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider">
+              Keputusan Stok
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${currentStatus.pill}`}
+            >
               {currentStatus.label}
             </span>
           </div>
           <div className="flex items-baseline gap-1.5">
             <span className="text-xl font-extrabold text-black dark:text-white">
-              {analytics.suggested_reorder > 0 ? `+${analytics.suggested_reorder}` : "Cukup"}
+              {analytics.suggested_reorder > 0
+                ? `+${analytics.suggested_reorder}`
+                : "Cukup"}
             </span>
             {analytics.suggested_reorder > 0 && (
               <span className="text-xs font-semibold">{unit}</span>
             )}
           </div>
-          <span className="mt-1 block text-[10px] line-clamp-1 opacity-90">
+          <span className="mt-1 line-clamp-1 block text-[10px] opacity-90">
             {currentStatus.desc}
           </span>
         </div>
       </div>
 
       {/* Import Lead Time Projections (3 & 6 Months) */}
-      {(isImport || analytics.is_import || analytics.import_projection?.is_import) && (
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-blue-50/70 p-4 shadow-sm dark:border-indigo-900/60 dark:bg-meta-4/20">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5 dark:border-indigo-900/40 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🚢</span>
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-950 dark:text-indigo-200 flex items-center gap-1.5">
-                  Proyeksi Kebutuhan Barang Import (Lead Time 3 & 6 Bulan)
-                </h4>
-                <p className="text-[11px] text-body dark:text-bodydark">
-                  Barang import memerlukan pemesanan buffer lebih panjang dari rata-rata bulanan (AMC: {analytics.amc} {unit}/bulan)
-                </p>
+      {(isImport ||
+        analytics.is_import ||
+        analytics.import_projection?.is_import) && (
+          <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-blue-50/70 p-4 shadow-sm dark:border-indigo-900/60 dark:bg-meta-4/20">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5 dark:border-indigo-900/40">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🚢</span>
+                <div>
+                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-950 dark:text-indigo-200">
+                    Proyeksi Kebutuhan Barang Import (Lead Time 3 & 6 Bulan)
+                  </h4>
+                  <p className="text-[11px] text-body dark:text-bodydark">
+                    Barang import memerlukan pemesanan buffer lebih panjang dari
+                    rata-rata bulanan (AMC: {analytics.amc} {unit}/bulan)
+                  </p>
+                </div>
               </div>
-            </div>
-            <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-              Barang Import
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            {/* 3 Bulan Projection */}
-            <div className="rounded-xl border border-indigo-100 bg-white/90 p-3 shadow-xs dark:border-indigo-950 dark:bg-boxdark">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="font-bold text-indigo-900 dark:text-indigo-300">
-                  Kebutuhan 3 Bulan (Kuartal)
-                </span>
-                <span className="rounded bg-indigo-50 dark:bg-meta-4 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                  3 x AMC
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between py-1">
-                <span className="text-body dark:text-bodydark">Total Kebutuhan:</span>
-                <span className="font-mono font-bold text-black dark:text-white">
-                  ~{need3Months} {unit}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
-                <span className="text-body dark:text-bodydark">Saran Order Restock:</span>
-                <span className={`font-mono font-extrabold ${
-                  reorder3Months > 0 ? "text-indigo-600 dark:text-indigo-400" : "text-success"
-                }`}>
-                  {reorder3Months > 0 ? `+${reorder3Months} ${unit}` : "Stok Cukup"}
-                </span>
-              </div>
+              <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                Barang Import
+              </span>
             </div>
 
-            {/* 6 Bulan Projection */}
-            <div className="rounded-xl border border-indigo-100 bg-white/90 p-3 shadow-xs dark:border-indigo-950 dark:bg-boxdark">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="font-bold text-indigo-900 dark:text-indigo-300">
-                  Kebutuhan 6 Bulan (Semester)
-                </span>
-                <span className="rounded bg-indigo-50 dark:bg-meta-4 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                  6 x AMC
-                </span>
+            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+              {/* 3 Bulan Projection */}
+              <div className="shadow-xs rounded-xl border border-indigo-100 bg-white/90 p-3 dark:border-indigo-950 dark:bg-boxdark">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="font-bold text-indigo-900 dark:text-indigo-300">
+                    Kebutuhan 3 Bulan (Kuartal)
+                  </span>
+                  <span className="font-mono rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-meta-4 dark:text-indigo-400">
+                    3 x AMC
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between py-1">
+                  <span className="text-body dark:text-bodydark">
+                    Total Kebutuhan:
+                  </span>
+                  <span className="font-mono font-bold text-black dark:text-white">
+                    ~{need3Months} {unit}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
+                  <span className="text-body dark:text-bodydark">
+                    Saran Order Restock:
+                  </span>
+                  <span
+                    className={`font-mono font-extrabold ${reorder3Months > 0
+                        ? "text-indigo-600 dark:text-indigo-400"
+                        : "text-success"
+                      }`}
+                  >
+                    {reorder3Months > 0
+                      ? `+${reorder3Months} ${unit}`
+                      : "Stok Cukup"}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-baseline justify-between py-1">
-                <span className="text-body dark:text-bodydark">Total Kebutuhan:</span>
-                <span className="font-mono font-bold text-black dark:text-white">
-                  ~{need6Months} {unit}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
-                <span className="text-body dark:text-bodydark">Saran Order Restock:</span>
-                <span className={`font-mono font-extrabold ${
-                  reorder6Months > 0 ? "text-indigo-600 dark:text-indigo-400" : "text-success"
-                }`}>
-                  {reorder6Months > 0 ? `+${reorder6Months} ${unit}` : "Stok Cukup"}
-                </span>
+
+              {/* 6 Bulan Projection */}
+              <div className="shadow-xs rounded-xl border border-indigo-100 bg-white/90 p-3 dark:border-indigo-950 dark:bg-boxdark">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="font-bold text-indigo-900 dark:text-indigo-300">
+                    Kebutuhan 6 Bulan (Semester)
+                  </span>
+                  <span className="font-mono rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-meta-4 dark:text-indigo-400">
+                    6 x AMC
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between py-1">
+                  <span className="text-body dark:text-bodydark">
+                    Total Kebutuhan:
+                  </span>
+                  <span className="font-mono font-bold text-black dark:text-white">
+                    ~{need6Months} {unit}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
+                  <span className="text-body dark:text-bodydark">
+                    Saran Order Restock:
+                  </span>
+                  <span
+                    className={`font-mono font-extrabold ${reorder6Months > 0
+                        ? "text-indigo-600 dark:text-indigo-400"
+                        : "text-success"
+                      }`}
+                  >
+                    {reorder6Months > 0
+                      ? `+${reorder6Months} ${unit}`
+                      : "Stok Cukup"}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
       {/* Visual Chart: 6-Month Trend & Machine List (Combined or Grid) */}
-      <div className={`grid ${isMobile ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-12"} gap-4`}>
+      <div
+        className={`grid ${isMobile ? "grid-cols-1" : "grid-cols-1 lg:grid-cols-12"} gap-4`}
+      >
         {/* Trend Bar Chart */}
-        <div className={`rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark ${isMobile ? "" : "lg:col-span-7"}`}>
-          <div className="flex items-center justify-between mb-4 border-b border-stroke/60 pb-2.5 dark:border-strokedark/60">
+        <div
+          className={`rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark ${isMobile ? "" : "lg:col-span-7"}`}
+        >
+          <div className="mb-4 flex items-center justify-between border-b border-stroke/60 pb-2.5 dark:border-strokedark/60">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
-                <HiOutlineChartBar className="text-primary text-base" />
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
+                <HiOutlineChartBar className="text-base text-primary" />
                 Tren Pemakaian 6 Bulan Terakhir
               </h3>
               <p className="text-[11px] text-body dark:text-bodydark">
                 Frekuensi dan kuantitas barang keluar setiap bulan
               </p>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-gray-100 dark:bg-meta-4 text-body dark:text-bodydark">
+            <span className="bg-gray-100 rounded px-2 py-0.5 text-[10px] font-bold text-body dark:bg-meta-4 dark:text-bodydark">
               Max: {maxVal} {unit}
             </span>
           </div>
 
           {/* Bar Chart Container */}
-          <div className="h-44 flex items-end justify-between gap-2 pt-6 pb-2 px-1">
+          <div className="flex h-44 items-end justify-between gap-2 px-1 pb-2 pt-6">
             {analytics.monthly_trend?.map((item, idx) => {
-              const heightPct = Math.max(Math.round((item.consumed / maxVal) * 100), item.consumed > 0 ? 8 : 3);
+              const heightPct = Math.max(
+                Math.round((item.consumed / maxVal) * 100),
+                item.consumed > 0 ? 8 : 3,
+              );
               const isLatest = idx === analytics.monthly_trend.length - 1;
 
               return (
-                <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
+                <div
+                  key={idx}
+                  className="group flex h-full flex-1 flex-col items-center justify-end"
+                >
                   {/* Tooltip / Value on Top */}
                   <div className="mb-1.5 flex flex-col items-center transition-all group-hover:scale-110">
-                    <span className={`text-[11px] font-extrabold ${item.consumed > 0 ? "text-black dark:text-white" : "text-gray-400 dark:text-gray-600"}`}>
+                    <span
+                      className={`text-[11px] font-extrabold ${item.consumed > 0 ? "text-black dark:text-white" : "text-gray-400 dark:text-gray-600"}`}
+                    >
                       {item.consumed}
                     </span>
                   </div>
 
                   {/* The Bar */}
-                  <div className="w-full max-w-[36px] bg-gray-100 dark:bg-meta-4/40 rounded-t-lg overflow-hidden flex items-end h-28 p-0.5">
+                  <div className="bg-gray-100 flex h-28 w-full max-w-[36px] items-end overflow-hidden rounded-t-lg p-0.5 dark:bg-meta-4/40">
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className={`w-full rounded-t-md transition-all duration-500 ${
-                        isLatest
+                      className={`w-full rounded-t-md transition-all duration-500 ${isLatest
                           ? "bg-gradient-to-t from-primary to-primary/80 shadow-md shadow-primary/30"
                           : item.consumed > 0
-                          ? "bg-gradient-to-t from-primary/70 to-primary/50 group-hover:from-primary group-hover:to-primary/80"
-                          : "bg-gray-200 dark:bg-meta-4/60"
-                      }`}
+                            ? "bg-gradient-to-t from-primary/70 to-primary/50 group-hover:from-primary group-hover:to-primary/80"
+                            : "bg-gray-200 dark:bg-meta-4/60"
+                        }`}
                     />
                   </div>
 
                   {/* Label Month & Tx Count */}
-                  <div className="mt-2 text-center w-full">
-                    <span className={`block text-[10px] font-bold truncate ${isLatest ? "text-primary" : "text-black dark:text-white"}`}>
+                  <div className="mt-2 w-full text-center">
+                    <span
+                      className={`block truncate text-[10px] font-bold ${isLatest ? "text-primary" : "text-black dark:text-white"}`}
+                    >
                       {item.month_label}
                     </span>
-                    <span className="block text-[9px] text-body dark:text-bodydark truncate">
+                    <span className="block truncate text-[9px] text-body dark:text-bodydark">
                       {item.tx_count > 0 ? `${item.tx_count}x ganti` : "-"}
                     </span>
                   </div>
@@ -317,24 +390,27 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
         </div>
 
         {/* Machine Distribution List */}
-        <div className={`rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark ${isMobile ? "" : "lg:col-span-5"}`}>
-          <div className="flex items-center justify-between mb-3 border-b border-stroke/60 pb-2.5 dark:border-strokedark/60">
+        <div
+          className={`rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark ${isMobile ? "" : "lg:col-span-5"}`}
+        >
+          <div className="mb-3 flex items-center justify-between border-b border-stroke/60 pb-2.5 dark:border-strokedark/60">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-black dark:text-white flex items-center gap-1.5">
-                <HiOutlineWrenchScrewdriver className="text-meta-5 text-base" />
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
+                <HiOutlineWrenchScrewdriver className="text-base text-meta-5" />
                 Dipakai di Mesin Mana Saja?
               </h3>
               <p className="text-[11px] text-body dark:text-bodydark">
                 Distribusi pemakaian suku cadang pada unit mesin
               </p>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-meta-5/10 text-meta-5">
+            <span className="rounded-full bg-meta-5/10 px-2 py-0.5 text-[10px] font-bold text-meta-5">
               {analytics.machines_used?.length || 0} Mesin
             </span>
           </div>
 
-          <div className="space-y-2 max-h-[190px] overflow-y-auto pr-1">
-            {!analytics.machines_used || analytics.machines_used.length === 0 ? (
+          <div className="max-h-[190px] space-y-2 overflow-y-auto pr-1">
+            {!analytics.machines_used ||
+              analytics.machines_used.length === 0 ? (
               <div className="py-8 text-center text-xs text-body dark:text-bodydark">
                 Belum ada riwayat penggantian part pada mesin.
               </div>
@@ -342,7 +418,7 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
               analytics.machines_used.map((mach, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between rounded-xl bg-gray-50 p-2.5 text-xs dark:bg-meta-4/20 border border-stroke/40 dark:border-strokedark/40"
+                  className="bg-gray-50 flex items-center justify-between rounded-xl border border-stroke/40 p-2.5 text-xs dark:border-strokedark/40 dark:bg-meta-4/20"
                 >
                   <div className="min-w-0 pr-2">
                     <div className="flex items-center gap-1.5">
@@ -350,12 +426,12 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
                         {mach.id_asset}
                       </span>
                       {mach.asset_model && (
-                        <span className="text-[10px] text-body dark:text-bodydark truncate">
+                        <span className="truncate text-[10px] text-body dark:text-bodydark">
                           • {mach.asset_model}
                         </span>
                       )}
                     </div>
-                    <span className="block font-semibold text-black dark:text-white truncate text-[11px]">
+                    <span className="block truncate text-[11px] font-semibold text-black dark:text-white">
                       {mach.asset_name || "Pemakaian Umum / Tiket"}
                     </span>
                     {mach.last_used_date && (
@@ -365,11 +441,11 @@ function AnalyticsDashboard({ analytics, unit = "pcs", isMobile = false, availab
                     )}
                   </div>
 
-                  <div className="text-right shrink-0">
-                    <span className="block font-mono font-bold text-black dark:text-white">
+                  <div className="shrink-0 text-right">
+                    <span className="font-mono block font-bold text-black dark:text-white">
                       {mach.total_qty} {unit}
                     </span>
-                    <span className="block text-[10px] text-meta-3 font-semibold">
+                    <span className="block text-[10px] font-semibold text-meta-3">
                       {mach.times_used}x ganti
                     </span>
                   </div>
@@ -416,20 +492,28 @@ export default function DetailPart({ params }) {
   const [cameraFacing, setCameraFacing] = useState("environment"); // "environment" (rear) or "user" (front)
   const [cameraLoading, setCameraLoading] = useState(false);
 
-  const getFirstDate = () => {
-    const today = new Date();
-    return new Date(today.getFullYear(), today.getMonth(), 1).toISOString().substring(0, 10);
+  const formatLocalDate = (date) => {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   };
 
-  const [startDate, setStartDate] = useState(getFirstDate());
-  const [endDate, setEndDate] = useState(new Date().toISOString().substring(0, 10));
+  const getStartDate = () => {
+    const d = new Date();
+    d.setMonth(d.getMonth() - 2);
+    return formatLocalDate(d);
+  };
+
+  const [startDate, setStartDate] = useState(getStartDate());
+  const [endDate, setEndDate] = useState(formatLocalDate(new Date()));
 
   const [deleteOnload, setDeleteOnload] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   const fetch_data = async () => {
     try {
-      const response = await axios.post("/api/getpartdetail", { idPart: params.idPart });
+      const response = await axios.post("/api/getpartdetail", {
+        idPart: params.idPart,
+      });
       if (response.status === 200 && response.data?.response?.length > 0) {
         setDetailData(response.data.response[0]);
         setAnalytics(response.data.analytics || null);
@@ -514,7 +598,9 @@ export default function DetailPart({ params }) {
   };
 
   const toggleCameraFacing = () => {
-    setCameraFacing((prev) => (prev === "environment" ? "user" : "environment"));
+    setCameraFacing((prev) =>
+      prev === "environment" ? "user" : "environment",
+    );
   };
 
   const handleImageFileChange = (e) => {
@@ -602,56 +688,60 @@ export default function DetailPart({ params }) {
     }
   }, [params.idPart, startDate, endDate]);
 
-  if (!isClient) return null;
-
   const availableStock = Number(detailData["available"] || 0);
   const isImport = Number(detailData["is_import"] || 0) === 1;
   const partImageUrl = getPartImageUrl(detailData["image"]);
 
+  const optionItems = [
+    {
+      label: "Edit Suku Cadang",
+      icon: <HiOutlinePencilSquare className="text-primary" />,
+      onClick: openEditModal,
+    },
+    {
+      label: "Hapus Suku Cadang",
+      icon: <HiOutlineTrash className="text-danger" />,
+      onClick: () => setDeleteConfirm(true),
+    },
+  ];
+
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
-          <div className="flex flex-col min-h-screen pb-20">
+          <div className="flex min-h-screen flex-col pb-20">
             {/* Top Bar */}
             <div className="sticky top-0 z-40 flex items-center justify-between border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80">
               <button
                 type="button"
                 onClick={() => router.back()}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white transition-colors"
+                className="bg-gray-100 hover:bg-gray-200 flex h-9 w-9 items-center justify-center rounded-xl text-black transition-colors dark:bg-meta-4 dark:text-white"
               >
                 <HiArrowLeft className="text-lg" />
               </button>
-              <div className="flex flex-col items-center max-w-[180px]">
+              <div className="flex max-w-[180px] flex-col items-center">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
                   Detail Suku Cadang
                 </span>
-                <span className="text-xs font-bold text-black dark:text-white truncate">
+                <span className="truncate text-xs font-bold text-black dark:text-white">
                   {detailData["description"] || "Part"}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={openEditModal}
-                className="flex h-9 items-center gap-1 rounded-xl bg-primary/10 px-2.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
-              >
-                <HiOutlinePencilSquare className="text-base" />
-                <span>Edit</span>
-              </button>
+              <OptionDropdown label="Option" items={optionItems} />
             </div>
 
             {loader ? (
               <DetailSkeleton />
             ) : (
-              <div className="p-4 space-y-4">
+              <div className="space-y-4 p-4">
                 {/* Part Overview Card */}
                 <div className="overflow-hidden rounded-2xl border border-stroke bg-white shadow-sm dark:border-strokedark dark:bg-boxdark">
                   {/* Photo Banner if available */}
                   {partImageUrl ? (
                     <div
                       onClick={() => setOpenLightbox(true)}
-                      className="relative h-48 w-full cursor-pointer bg-gray-100 dark:bg-meta-4 group overflow-hidden"
+                      className="bg-gray-100 group relative h-48 w-full cursor-pointer overflow-hidden dark:bg-meta-4"
                     >
                       <img
                         src={partImageUrl}
@@ -666,7 +756,7 @@ export default function DetailPart({ params }) {
                   ) : (
                     <div
                       onClick={openEditModal}
-                      className="flex h-28 w-full cursor-pointer items-center justify-center border-b border-stroke/60 bg-gray-50 text-body hover:bg-gray-100 dark:border-strokedark/60 dark:bg-meta-4/10 dark:text-bodydark transition-colors"
+                      className="bg-gray-50 hover:bg-gray-100 flex h-28 w-full cursor-pointer items-center justify-center border-b border-stroke/60 text-body transition-colors dark:border-strokedark/60 dark:bg-meta-4/10 dark:text-bodydark"
                     >
                       <div className="flex items-center gap-1.5 text-xs">
                         <HiOutlinePhoto className="text-base" />
@@ -676,33 +766,31 @@ export default function DetailPart({ params }) {
                   )}
 
                   <div className="p-4">
-                    <div className="flex items-start justify-between gap-2 mb-2">
+                    <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                        <div className="mb-1 flex flex-wrap items-center gap-1.5">
                           {/* Import Badge */}
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                              isImport
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${isImport
                                 ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
                                 : "bg-gray-100 text-body dark:bg-meta-4/60 dark:text-bodydark"
-                            }`}
+                              }`}
                           >
                             {isImport ? "🚢 Barang Import" : "🏢 Barang Lokal"}
                           </span>
 
                           {/* Status Badge */}
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                              detailData["status"] === "Discontinue"
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${detailData["status"] === "Discontinue"
                                 ? "bg-danger/15 text-danger"
                                 : "bg-success/15 text-success"
-                            }`}
+                              }`}
                           >
                             {detailData["status"] || "Aktif"}
                           </span>
                         </div>
 
-                        <h2 className="text-base font-bold text-black dark:text-white leading-tight">
+                        <h2 className="text-base font-bold leading-tight text-black dark:text-white">
                           {detailData["description"]}
                         </h2>
                         {detailData["vendor_code"] && (
@@ -713,25 +801,28 @@ export default function DetailPart({ params }) {
                       </div>
 
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-bold shrink-0 ${
-                          availableStock > 0
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${availableStock > 0
                             ? "bg-success/15 text-success"
                             : "bg-danger/15 text-danger"
-                        }`}
+                          }`}
                       >
                         {availableStock} {detailData["unit"] || "pcs"}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs border-t border-stroke/60 pt-3 dark:border-strokedark/60 mt-3">
-                      <div className="rounded-xl bg-gray-50 dark:bg-meta-4/20 p-2.5">
-                        <span className="block text-[10px] text-body dark:text-bodydark">Lokasi Rak</span>
-                        <span className="font-semibold text-black dark:text-white truncate block">
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-stroke/60 pt-3 text-xs dark:border-strokedark/60">
+                      <div className="bg-gray-50 rounded-xl p-2.5 dark:bg-meta-4/20">
+                        <span className="block text-[10px] text-body dark:text-bodydark">
+                          Lokasi Rak
+                        </span>
+                        <span className="block truncate font-semibold text-black dark:text-white">
                           {detailData["location"] || "-"}
                         </span>
                       </div>
-                      <div className="rounded-xl bg-gray-50 dark:bg-meta-4/20 p-2.5">
-                        <span className="block text-[10px] text-body dark:text-bodydark">Satuan Ukur</span>
+                      <div className="bg-gray-50 rounded-xl p-2.5 dark:bg-meta-4/20">
+                        <span className="block text-[10px] text-body dark:text-bodydark">
+                          Satuan Ukur
+                        </span>
                         <span className="font-semibold text-black dark:text-white">
                           {detailData["unit"] || "pcs"}
                         </span>
@@ -739,13 +830,13 @@ export default function DetailPart({ params }) {
                     </div>
 
                     {detailData["remark"] && (
-                      <div className="mt-2 text-xs text-body dark:text-bodydark italic bg-gray-50 dark:bg-meta-4/20 p-2.5 rounded-xl">
+                      <div className="bg-gray-50 mt-2 rounded-xl p-2.5 text-xs italic text-body dark:bg-meta-4/20 dark:text-bodydark">
                         Catatan: {detailData["remark"]}
                       </div>
                     )}
 
                     {/* Action buttons: Edit & Delete */}
-                    <div className="mt-3 pt-3 border-t border-stroke/60 dark:border-strokedark/60 flex items-center justify-between">
+                    <div className="mt-3 flex items-center justify-between border-t border-stroke/60 pt-3 dark:border-strokedark/60">
                       <button
                         type="button"
                         onClick={openEditModal}
@@ -757,7 +848,9 @@ export default function DetailPart({ params }) {
 
                       {deleteConfirm ? (
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="text-body dark:text-bodydark">Hapus?</span>
+                          <span className="text-body dark:text-bodydark">
+                            Hapus?
+                          </span>
                           <button
                             type="button"
                             disabled={deleteOnload}
@@ -769,7 +862,7 @@ export default function DetailPart({ params }) {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirm(false)}
-                            className="rounded-lg bg-gray-100 dark:bg-meta-4 px-2.5 py-1 font-medium text-black dark:text-white"
+                            className="bg-gray-100 rounded-lg px-2.5 py-1 font-medium text-black dark:bg-meta-4 dark:text-white"
                           >
                             Batal
                           </button>
@@ -801,26 +894,26 @@ export default function DetailPart({ params }) {
 
                 {/* Date Filter */}
                 <div className="rounded-2xl border border-stroke bg-white p-3 shadow-sm dark:border-strokedark dark:bg-boxdark">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-body dark:text-bodydark block mb-2">
+                  <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-body dark:text-bodydark">
                     Periode Kartu Stok
                   </span>
                   <div className="grid grid-cols-2 gap-2">
-                    <CommonInput
+                    <FormInput
                       type="date"
-                      input={startDate}
-                      onInputChange={(val) => setStartDate(val)}
+                      value={startDate}
+                      onChange={(val) => setStartDate(val)}
                     />
-                    <CommonInput
+                    <FormInput
                       type="date"
-                      input={endDate}
-                      onInputChange={(val) => setEndDate(val)}
+                      value={endDate}
+                      onChange={(val) => setEndDate(val)}
                     />
                   </div>
                 </div>
 
                 {/* Stock Movement Feed */}
                 <div className="space-y-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-black dark:text-white block px-1">
+                  <span className="block px-1 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
                     Mutasi & Riwayat Kartu Stok
                   </span>
                   {stockData.length === 0 ? (
@@ -836,15 +929,16 @@ export default function DetailPart({ params }) {
                       return (
                         <div
                           key={idx}
-                          className={`rounded-2xl border p-3 shadow-sm ${
-                            isBefore
+                          className={`rounded-2xl border p-3 shadow-sm ${isBefore
                               ? "border-primary/30 bg-primary/5 dark:bg-primary/10"
                               : "border-stroke bg-white dark:border-strokedark dark:bg-boxdark"
-                          }`}
+                            }`}
                         >
-                          <div className="flex items-center justify-between text-xs mb-1">
+                          <div className="mb-1 flex items-center justify-between text-xs">
                             <span className="font-semibold text-black dark:text-white">
-                              {isBefore ? "Saldo Awal Periode" : formatDateLocal(item.date)}
+                              {isBefore
+                                ? "Saldo Awal Periode"
+                                : formatDateLocal(item.date)}
                             </span>
                             <span className="font-mono font-bold text-primary">
                               Saldo: {item.balance}
@@ -865,8 +959,13 @@ export default function DetailPart({ params }) {
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-body dark:text-bodydark text-right">
-                                <span>{item.subject || item.asset || item.request || "-"}</span>
+                              <div className="text-right text-[11px] text-body dark:text-bodydark">
+                                <span>
+                                  {item.subject ||
+                                    item.asset ||
+                                    item.request ||
+                                    "-"}
+                                </span>
                               </div>
                             </div>
                           )}
@@ -887,132 +986,53 @@ export default function DetailPart({ params }) {
               <div className="mx-auto max-w-7xl space-y-6">
                 {/* Header */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => router.push("/parts")}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-stroke bg-white text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:bg-meta-4/20 transition-all shadow-sm"
-                    >
-                      <HiArrowLeft className="text-xl" />
-                    </button>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-primary">
-                          {detailData["vendor_code"] || "PART"}
-                        </span>
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                            isImport
-                              ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
-                              : "bg-gray-100 text-body dark:bg-meta-4/60 dark:text-bodydark"
-                          }`}
-                        >
-                          {isImport ? "🚢 Barang Import" : "🏢 Barang Lokal"}
-                        </span>
-                        <span
-                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                            detailData["status"] === "Discontinue"
-                              ? "bg-danger/15 text-danger"
-                              : "bg-success/15 text-success"
-                          }`}
-                        >
-                          {detailData["status"] || "Aktif"}
-                        </span>
-                      </div>
-                      <h1 className="text-xl font-bold text-black dark:text-white">
-                        {detailData["description"] || "Detail Suku Cadang"}
-                      </h1>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        availableStock > 0
-                          ? "bg-success/15 text-success"
-                          : "bg-danger/15 text-danger"
-                      }`}
-                    >
-                      Stok Saat Ini: {availableStock} {detailData["unit"] || "pcs"}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={openEditModal}
-                      className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white shadow hover:bg-opacity-90 active:scale-[0.99] transition-all"
-                    >
-                      <HiOutlinePencilSquare className="text-base" />
-                      <span>Edit Part</span>
-                    </button>
+                  <div>
+                    <h1 className="text-xl font-bold text-black dark:text-white">
+                      Detail Part
+                    </h1>
+                    <p className="text-xs text-body dark:text-bodydark">
+                      Part No:{" "}
+                      <span className="font-mono font-semibold">
+                        {detailData["vendor_code"] || "-"}
+                      </span>{" "}
+                      &bull; Stok Saat Ini:{" "}
+                      <strong
+                        className={
+                          availableStock > 0 ? "text-success" : "text-danger"
+                        }
+                      >
+                        {availableStock} {detailData["unit"] || "pcs"}
+                      </strong>{" "}
+                      &bull; {isImport ? "Barang Import" : "Barang Lokal"}{" "}
+                      &bull; {detailData["status"] || "Aktif"}
+                    </p>
                   </div>
                 </div>
 
                 {/* Part Spec Card */}
-                <PageCard>
+                <PageCardLimited>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between border-b border-stroke pb-3 dark:border-strokedark">
                       <h2 className="text-base font-bold text-black dark:text-white">
                         Spesifikasi & Informasi Suku Cadang
                       </h2>
-
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={openEditModal}
-                          className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                        >
-                          <HiOutlinePencilSquare className="text-sm" />
-                          <span>Edit</span>
-                        </button>
-
-                        <span className="text-stroke dark:text-strokedark">|</span>
-
-                        {deleteConfirm ? (
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="text-body dark:text-bodydark">Yakin ingin menghapus?</span>
-                            <button
-                              type="button"
-                              disabled={deleteOnload}
-                              onClick={delete_part}
-                              className="rounded-lg bg-danger px-3 py-1.5 font-bold text-white shadow hover:bg-opacity-90"
-                            >
-                              {deleteOnload ? "Menghapus..." : "Ya, Hapus Part"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteConfirm(false)}
-                              className="rounded-lg border border-stroke px-3 py-1.5 font-medium text-black dark:border-strokedark dark:text-white"
-                            >
-                              Batal
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setDeleteConfirm(true)}
-                            className="flex items-center gap-1.5 text-xs text-danger hover:underline"
-                          >
-                            <HiOutlineTrash className="text-sm" />
-                            <span>Hapus Suku Cadang</span>
-                          </button>
-                        )}
-                      </div>
+                      <OptionDropdown label="Option" items={optionItems} />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-start">
+                    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-4">
                       {/* Photo Thumbnail / Box */}
                       <div className="md:col-span-1">
                         {partImageUrl ? (
                           <div
                             onClick={() => setOpenLightbox(true)}
-                            className="group relative h-40 w-full cursor-pointer overflow-hidden rounded-xl border border-stroke bg-gray-50 dark:border-strokedark dark:bg-meta-4/20"
+                            className="bg-gray-50 group relative h-40 w-full cursor-pointer overflow-hidden rounded-xl border border-stroke dark:border-strokedark dark:bg-meta-4/20"
                           >
                             <img
                               src={partImageUrl}
                               alt={detailData["description"]}
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             />
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                               <span className="rounded-lg bg-white/90 px-2 py-1 text-xs font-semibold text-black shadow">
                                 Lihat Foto
                               </span>
@@ -1021,71 +1041,94 @@ export default function DetailPart({ params }) {
                         ) : (
                           <div
                             onClick={openEditModal}
-                            className="flex h-40 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stroke p-4 text-center text-body hover:border-primary hover:text-primary dark:border-strokedark dark:text-bodydark transition-all"
+                            className="flex h-40 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stroke p-4 text-center text-body transition-all hover:border-primary hover:text-primary dark:border-strokedark dark:text-bodydark"
                           >
-                            <HiOutlinePhoto className="text-3xl opacity-40 mb-1" />
-                            <span className="text-xs font-semibold">+ Upload Foto</span>
-                            <span className="text-[10px] opacity-70">Klik untuk menambahkan</span>
+                            <HiOutlinePhoto className="mb-1 text-3xl opacity-40" />
+                            <span className="text-xs font-semibold">
+                              + Upload Foto
+                            </span>
+                            <span className="text-[10px] opacity-70">
+                              Klik untuk menambahkan
+                            </span>
                           </div>
                         )}
                       </div>
 
                       {/* Spec Grid */}
-                      <div className="md:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                        <div className="rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
-                          <span className="block text-[10px] text-body dark:text-bodydark">Deskripsi</span>
-                          <span className="font-semibold text-black dark:text-white truncate block">
+                      <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3 md:col-span-3">
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Deskripsi
+                          </span>
+                          <span className="block truncate font-semibold text-black dark:text-white">
                             {detailData["description"]}
                           </span>
                         </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
-                          <span className="block text-[10px] text-body dark:text-bodydark">Part Number / Vendor</span>
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Part Number / Vendor
+                          </span>
                           <span className="font-mono font-bold text-black dark:text-white">
                             {detailData["vendor_code"] || "-"}
                           </span>
                         </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
-                          <span className="block text-[10px] text-body dark:text-bodydark">Lokasi Gudang / Rak</span>
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Lokasi Gudang / Rak
+                          </span>
                           <span className="font-semibold text-black dark:text-white">
                             {detailData["location"] || "-"}
                           </span>
                         </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
-                          <span className="block text-[10px] text-body dark:text-bodydark">Satuan Ukur</span>
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Satuan Ukur
+                          </span>
                           <span className="font-semibold text-black dark:text-white">
                             {detailData["unit"] || "pcs"}
                           </span>
                         </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
-                          <span className="block text-[10px] text-body dark:text-bodydark">Kategori Pengadaan</span>
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Kategori Pengadaan
+                          </span>
                           <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                            {isImport ? "Barang Import (Luar Negeri)" : "Barang Lokal"}
+                            {isImport
+                              ? "Barang Import (Luar Negeri)"
+                              : "Barang Lokal"}
                           </span>
                         </div>
 
-                        <div className="rounded-xl bg-gray-50 p-3 dark:bg-meta-4/20">
-                          <span className="block text-[10px] text-body dark:text-bodydark">Status Ketersediaan</span>
-                          <span className={`font-semibold ${
-                            detailData["status"] === "Discontinue" ? "text-danger" : "text-success"
-                          }`}>
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Status Ketersediaan
+                          </span>
+                          <span
+                            className={`font-semibold ${detailData["status"] === "Discontinue"
+                                ? "text-danger"
+                                : "text-success"
+                              }`}
+                          >
                             {detailData["status"] || "Aktif"}
                           </span>
                         </div>
 
                         {detailData["remark"] && (
-                          <div className="col-span-2 sm:col-span-3 rounded-xl bg-gray-50 p-3 text-xs text-body dark:bg-meta-4/20 dark:text-bodydark">
-                            <span className="font-semibold text-black dark:text-white">Catatan: </span>
+                          <div className="bg-gray-50 col-span-2 rounded-xl p-3 text-xs text-body dark:bg-meta-4/20 dark:text-bodydark sm:col-span-3">
+                            <span className="font-semibold text-black dark:text-white">
+                              Catatan:{" "}
+                            </span>
                             {detailData["remark"]}
                           </div>
                         )}
                       </div>
                     </div>
                   </div>
-                </PageCard>
+                </PageCardLimited>
 
                 {/* Monthly Analytics, Chart & Machine Usage */}
                 {analytics && (
@@ -1099,7 +1142,7 @@ export default function DetailPart({ params }) {
                 )}
 
                 {/* Stock Card (Kartu Stok) Table Card */}
-                <PageCard>
+                <PageCardLimited>
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
                       <div>
@@ -1107,49 +1150,70 @@ export default function DetailPart({ params }) {
                           Kartu Stok Barang
                         </h3>
                         <p className="text-xs text-body dark:text-bodydark">
-                          Catatan kronologis penerimaan, pengeluaran, dan sisa saldo barang
+                          Catatan kronologis penerimaan, pengeluaran, dan sisa
+                          saldo barang
                         </p>
                       </div>
 
                       {/* Date Pickers */}
                       <div className="flex items-center gap-2">
                         <div className="w-36">
-                          <CommonInput
+                          <FormInput
                             type="date"
-                            input={startDate}
-                            onInputChange={(val) => setStartDate(val)}
+                            value={startDate}
+                            onChange={(val) => setStartDate(val)}
                           />
                         </div>
-                        <span className="text-xs text-body dark:text-bodydark">s/d</span>
+                        <span className="text-xs text-body dark:text-bodydark">
+                          s/d
+                        </span>
                         <div className="w-36">
-                          <CommonInput
+                          <FormInput
                             type="date"
-                            input={endDate}
-                            onInputChange={(val) => setEndDate(val)}
+                            value={endDate}
+                            onChange={(val) => setEndDate(val)}
                           />
                         </div>
                       </div>
                     </div>
 
                     {/* Table */}
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-clip">
                       <table className="w-full table-auto text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                            <th className="py-3 px-4 font-semibold">Tanggal</th>
-                            <th className="py-3 px-4 font-semibold text-center text-success">Masuk (+)</th>
-                            <th className="py-3 px-4 font-semibold text-center text-warning">Keluar (-)</th>
-                            <th className="py-3 px-4 font-semibold text-center text-primary">Saldo Akhir</th>
-                            <th className="py-3 px-4 font-semibold">Keterangan / Tujuan</th>
-                            <th className="py-3 px-4 font-semibold">Aset Terkait</th>
-                            <th className="py-3 px-4 font-semibold">No. Request</th>
+                        <thead className="shadow-xs sticky top-[70px] z-20 bg-slate-100 dark:bg-boxdark-2">
+                          <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                            <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                              Tanggal
+                            </th>
+                            <th className="bg-slate-100 px-4 py-3 text-center font-semibold text-success dark:bg-boxdark-2">
+                              Masuk (+)
+                            </th>
+                            <th className="bg-slate-100 px-4 py-3 text-center font-semibold text-warning dark:bg-boxdark-2">
+                              Keluar (-)
+                            </th>
+                            <th className="bg-slate-100 px-4 py-3 text-center font-semibold text-primary dark:bg-boxdark-2">
+                              Saldo Akhir
+                            </th>
+                            <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                              Keterangan / Tujuan
+                            </th>
+                            <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                              Aset Terkait
+                            </th>
+                            <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                              No. Request
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-stroke dark:divide-strokedark">
                           {stockData.length === 0 ? (
                             <tr>
-                              <td colSpan={7} className="py-8 text-center text-body dark:text-bodydark">
-                                Tidak ada riwayat pergerakan stok pada periode terpilih.
+                              <td
+                                colSpan={7}
+                                className="py-8 text-center text-body dark:text-bodydark"
+                              >
+                                Tidak ada riwayat pergerakan stok pada periode
+                                terpilih.
                               </td>
                             </tr>
                           ) : (
@@ -1161,31 +1225,40 @@ export default function DetailPart({ params }) {
                               return (
                                 <tr
                                   key={index}
-                                  className={`transition-colors ${
-                                    isBefore
-                                      ? "bg-primary/5 dark:bg-primary/10 font-bold"
+                                  className={`transition-colors ${isBefore
+                                      ? "bg-primary/5 font-bold dark:bg-primary/10"
                                       : "hover:bg-gray-50 dark:hover:bg-meta-4/10"
-                                  }`}
+                                    }`}
                                 >
-                                  <td className="py-3 px-4 whitespace-nowrap text-black dark:text-white">
-                                    {isBefore ? "Saldo Awal Periode" : formatDateLocal(item["date"])}
+                                  <td className="whitespace-nowrap px-4 py-3 text-black dark:text-white">
+                                    {isBefore
+                                      ? "Saldo Awal Periode"
+                                      : formatDateLocal(item["date"])}
                                   </td>
-                                  <td className="py-3 px-4 text-center font-bold text-success">
-                                    {isBefore ? "" : qtyIn > 0 ? `+${qtyIn}` : "-"}
+                                  <td className="px-4 py-3 text-center font-bold text-success">
+                                    {isBefore
+                                      ? ""
+                                      : qtyIn > 0
+                                        ? `+${qtyIn}`
+                                        : "-"}
                                   </td>
-                                  <td className="py-3 px-4 text-center font-bold text-warning">
-                                    {isBefore ? "" : qtyOut > 0 ? `-${qtyOut}` : "-"}
+                                  <td className="px-4 py-3 text-center font-bold text-warning">
+                                    {isBefore
+                                      ? ""
+                                      : qtyOut > 0
+                                        ? `-${qtyOut}`
+                                        : "-"}
                                   </td>
-                                  <td className="py-3 px-4 text-center font-mono font-bold text-primary">
+                                  <td className="font-mono px-4 py-3 text-center font-bold text-primary">
                                     {item["balance"]}
                                   </td>
-                                  <td className="py-3 px-4 text-body dark:text-bodydark">
+                                  <td className="px-4 py-3 text-body dark:text-bodydark">
                                     {item["subject"] || "-"}
                                   </td>
-                                  <td className="py-3 px-4 font-mono text-body dark:text-bodydark">
+                                  <td className="font-mono px-4 py-3 text-body dark:text-bodydark">
                                     {item["asset"] || "-"}
                                   </td>
-                                  <td className="py-3 px-4 font-mono text-body dark:text-bodydark">
+                                  <td className="font-mono px-4 py-3 text-body dark:text-bodydark">
                                     {item["request"] || "-"}
                                   </td>
                                 </tr>
@@ -1196,7 +1269,7 @@ export default function DetailPart({ params }) {
                       </table>
                     </div>
                   </div>
-                </PageCard>
+                </PageCardLimited>
               </div>
             )}
           </DefaultLayout>
@@ -1204,24 +1277,30 @@ export default function DetailPart({ params }) {
 
         {/* Modal Edit Suku Cadang */}
         <CustomModal
-          isVisible={editModal}
-          isSmallWidth="md"
+          isOpen={editModal}
           onClose={() => {
             setIsCameraActive(false);
             setEditModal(false);
           }}
-        >
-          <div className="flex flex-col max-h-[82vh] overflow-hidden">
-            {/* Header: Fixed at top */}
-            <div className="shrink-0 border-b border-stroke/60 p-4 sm:p-5 dark:border-strokedark/60 bg-white dark:bg-boxdark">
-              <h3 className="text-base font-bold text-black dark:text-white">
-                Edit Data Suku Cadang
-              </h3>
-              <p className="text-xs text-body dark:text-bodydark mt-0.5">
-                Perbarui rincian spesifikasi, foto, kategori pengadaan, dan status part
-              </p>
-            </div>
+          icon={<HiOutlinePencilSquare className="text-xl text-primary" />}
+          title="Edit Data Suku Cadang"
+          subtitle="Perbarui rincian spesifikasi, foto, kategori pengadaan, dan status part"
+          maxWidth="max-w-2xl"
+          footer={
+            <div className="flex items-center justify-end gap-2.5">
 
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={handleSaveEdit}
+                className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-white shadow-md transition-all hover:bg-opacity-90 active:scale-[0.99] disabled:opacity-50"
+              >
+                {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+              </button>
+            </div>
+          }
+        >
+          <div className="space-y-4">
             {/* Hidden File Inputs: Gallery & Native Mobile Camera */}
             <input
               type="file"
@@ -1238,132 +1317,92 @@ export default function DetailPart({ params }) {
               className="hidden"
               onChange={handleImageFileChange}
             />
+            {/* Image Upload / Camera / Preview Area */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <label className="text-xs font-bold text-black dark:text-white">
+                  Foto Suku Cadang
+                </label>
+                {hasCamera && !isCameraActive && (
+                  <span className="flex items-center gap-1 text-[10px] font-medium text-success">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
+                    Kamera Tersedia
+                  </span>
+                )}
+              </div>
 
-            {/* Body: Scrollable */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-              {/* Image Upload / Camera / Preview Area */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-bold text-black dark:text-white">
-                    Foto Suku Cadang
-                  </label>
-                  {hasCamera && !isCameraActive && (
-                    <span className="text-[10px] text-success font-medium flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
-                      Kamera Tersedia
+              {/* 1. JIKA KAMERA SEDANG AKTIF: TAMPILKAN LIVE WEBCAM VIEWFINDER */}
+              {isCameraActive ? (
+                <div className="relative overflow-hidden rounded-2xl border-2 border-primary/60 bg-black shadow-lg">
+                  <Webcam
+                    audio={false}
+                    ref={webcamRef}
+                    screenshotFormat="image/jpeg"
+                    screenshotQuality={0.88}
+                    videoConstraints={{
+                      facingMode: cameraFacing,
+                      width: { ideal: 1280 },
+                      height: { ideal: 720 },
+                    }}
+                    onUserMedia={() => setCameraLoading(false)}
+                    onUserMediaError={(err) => {
+                      console.error("Camera access error:", err);
+                      NotifyError(
+                        "Izin kamera ditolak. Membuka kamera sistem perangkat...",
+                      );
+                      setIsCameraActive(false);
+                      cameraInputRef.current?.click();
+                    }}
+                    className="h-64 w-full object-cover sm:h-72"
+                  />
+
+                  {/* Framing Guide Overlay */}
+                  <div className="pointer-events-none absolute inset-4 flex items-center justify-center rounded-xl border border-dashed border-white/30">
+                    <span className="rounded-full bg-black/50 px-3 py-1 text-[10px] font-medium text-white/80 backdrop-blur-sm sm:text-xs">
+                      Arahkan kamera ke suku cadang
                     </span>
-                  )}
-                </div>
-
-                {/* 1. JIKA KAMERA SEDANG AKTIF: TAMPILKAN LIVE WEBCAM VIEWFINDER */}
-                {isCameraActive ? (
-                  <div className="relative overflow-hidden rounded-2xl border-2 border-primary/60 bg-black shadow-lg">
-                    <Webcam
-                      audio={false}
-                      ref={webcamRef}
-                      screenshotFormat="image/jpeg"
-                      screenshotQuality={0.88}
-                      videoConstraints={{
-                        facingMode: cameraFacing,
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 },
-                      }}
-                      onUserMedia={() => setCameraLoading(false)}
-                      onUserMediaError={(err) => {
-                        console.error("Camera access error:", err);
-                        NotifyError("Izin kamera ditolak. Membuka kamera sistem perangkat...");
-                        setIsCameraActive(false);
-                        cameraInputRef.current?.click();
-                      }}
-                      className="w-full h-64 sm:h-72 object-cover"
-                    />
-
-                    {/* Framing Guide Overlay */}
-                    <div className="absolute inset-4 pointer-events-none rounded-xl border border-white/30 border-dashed flex items-center justify-center">
-                      <span className="text-[10px] sm:text-xs font-medium text-white/80 bg-black/50 px-3 py-1 rounded-full backdrop-blur-sm">
-                        Arahkan kamera ke suku cadang
-                      </span>
-                    </div>
-
-                    {/* Camera Control Bar */}
-                    <div className="absolute bottom-3 inset-x-3 flex items-center justify-between bg-black/70 backdrop-blur-md rounded-xl p-2 text-white">
-                      <button
-                        type="button"
-                        onClick={toggleCameraFacing}
-                        title="Putar Kamera"
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold transition-colors"
-                      >
-                        <HiOutlineArrowPath className="text-base" />
-                        <span className="hidden sm:inline">Putar</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleCapturePhoto}
-                        className="flex items-center gap-2 px-5 py-2 rounded-full bg-primary hover:bg-opacity-90 font-bold text-xs text-white shadow-lg active:scale-95 transition-transform"
-                      >
-                        <HiOutlineCamera className="text-base" />
-                        <span>Ambil Foto</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsCameraActive(false)}
-                        className="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold transition-colors"
-                      >
-                        Tutup
-                      </button>
-                    </div>
                   </div>
-                ) : imagePreview ? (
-                  /* 2. JIKA SUDAH ADA PREVIEW GAMBAR */
-                  <div className="space-y-2">
-                    <div className="relative h-44 w-full rounded-2xl border border-stroke overflow-hidden bg-gray-50 dark:border-strokedark dark:bg-meta-4/20 group">
-                      <img
-                        src={imagePreview}
-                        alt="Preview Part"
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (hasCamera) {
-                              setCameraLoading(true);
-                              setIsCameraActive(true);
-                            } else {
-                              cameraInputRef.current?.click();
-                            }
-                          }}
-                          className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white shadow-md hover:bg-opacity-90 transition-all"
-                        >
-                          <HiOutlineCamera className="text-base" />
-                          <span>Foto Ulang</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black shadow-md hover:bg-gray-100 transition-all"
-                        >
-                          <HiOutlinePhoto className="text-base" />
-                          <span>Pilih File</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditImage("");
-                            setImagePreview("");
-                          }}
-                          className="flex items-center gap-1.5 rounded-xl bg-danger px-3 py-2 text-xs font-bold text-white shadow-md hover:bg-opacity-90 transition-all"
-                        >
-                          <HiOutlineTrash className="text-base" />
-                          <span>Hapus</span>
-                        </button>
-                      </div>
-                    </div>
 
-                    {/* Tombol Aksi Mobile (Selalu terlihat di smartphone tanpa perlu hover) */}
-                    <div className="flex sm:hidden items-center justify-between gap-2">
+                  {/* Camera Control Bar */}
+                  <div className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-xl bg-black/70 p-2 text-white backdrop-blur-md">
+                    <button
+                      type="button"
+                      onClick={toggleCameraFacing}
+                      title="Putar Kamera"
+                      className="flex items-center gap-1.5 rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-white/30"
+                    >
+                      <HiOutlineArrowPath className="text-base" />
+                      <span className="hidden sm:inline">Putar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCapturePhoto}
+                      className="flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-xs font-bold text-white shadow-lg transition-transform hover:bg-opacity-90 active:scale-95"
+                    >
+                      <HiOutlineCamera className="text-base" />
+                      <span>Ambil Foto</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCameraActive(false)}
+                      className="rounded-lg bg-white/20 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-white/30"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+              ) : imagePreview ? (
+                /* 2. JIKA SUDAH ADA PREVIEW GAMBAR */
+                <div className="space-y-2">
+                  <div className="bg-gray-50 group relative h-44 w-full overflow-hidden rounded-2xl border border-stroke dark:border-strokedark dark:bg-meta-4/20">
+                    <img
+                      src={imagePreview}
+                      alt="Preview Part"
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 p-3 opacity-0 transition-opacity group-hover:opacity-100">
                       <button
                         type="button"
                         onClick={() => {
@@ -1374,17 +1413,17 @@ export default function DetailPart({ params }) {
                             cameraInputRef.current?.click();
                           }
                         }}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-primary/40 bg-primary/10 text-primary text-xs font-bold"
+                        className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white shadow-md transition-all hover:bg-opacity-90"
                       >
-                        <HiOutlineCamera className="text-sm" />
+                        <HiOutlineCamera className="text-base" />
                         <span>Foto Ulang</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border border-stroke dark:border-strokedark text-xs font-semibold text-body dark:text-bodydark"
+                        className="hover:bg-gray-100 flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-black shadow-md transition-all"
                       >
-                        <HiOutlinePhoto className="text-sm" />
+                        <HiOutlinePhoto className="text-base" />
                         <span>Pilih File</span>
                       </button>
                       <button
@@ -1393,16 +1432,16 @@ export default function DetailPart({ params }) {
                           setEditImage("");
                           setImagePreview("");
                         }}
-                        className="py-2 px-3 rounded-xl border border-danger/30 bg-danger/10 text-danger text-xs font-bold"
+                        className="flex items-center gap-1.5 rounded-xl bg-danger px-3 py-2 text-xs font-bold text-white shadow-md transition-all hover:bg-opacity-90"
                       >
-                        Hapus
+                        <HiOutlineTrash className="text-base" />
+                        <span>Hapus</span>
                       </button>
                     </div>
                   </div>
-                ) : (
-                  /* 3. JIKA BELUM ADA GAMBAR: OPSI KAMERA & FILE */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Opsi Kamera */}
+
+                  {/* Tombol Aksi Mobile (Selalu terlihat di smartphone tanpa perlu hover) */}
+                  <div className="flex items-center justify-between gap-2 sm:hidden">
                     <button
                       type="button"
                       onClick={() => {
@@ -1413,200 +1452,233 @@ export default function DetailPart({ params }) {
                           cameraInputRef.current?.click();
                         }
                       }}
-                      className="group flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-primary hover:border-primary hover:bg-primary/10 transition-all text-center"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-2 py-2 text-xs font-bold text-primary"
                     >
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white shadow-md group-hover:scale-110 transition-transform">
-                        <HiOutlineCamera className="text-xl" />
-                      </div>
-                      <div>
-                        <span className="block text-xs font-bold text-black dark:text-white">
-                          Ambil dari Kamera
-                        </span>
-                        <span className="block text-[10px] text-body dark:text-bodydark mt-0.5">
-                          {hasCamera ? "Buka kamera & jepret foto langsung" : "Buka kamera perangkat"}
-                        </span>
-                      </div>
+                      <HiOutlineCamera className="text-sm" />
+                      <span>Foto Ulang</span>
                     </button>
-
-                    {/* Opsi File / Galeri */}
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="group flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stroke bg-gray-50 p-4 text-body hover:border-primary hover:text-primary dark:border-strokedark dark:bg-meta-4/10 dark:text-bodydark transition-all text-center"
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-stroke px-2 py-2 text-xs font-semibold text-body dark:border-strokedark dark:text-bodydark"
                     >
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-200 dark:bg-meta-4 text-black dark:text-white shadow-sm group-hover:scale-110 transition-transform">
-                        <HiOutlinePhoto className="text-xl" />
-                      </div>
-                      <div>
-                        <span className="block text-xs font-bold text-black dark:text-white">
-                          Pilih dari Galeri / File
-                        </span>
-                        <span className="block text-[10px] text-body dark:text-bodydark mt-0.5">
-                          JPG, PNG, atau WebP (Maks 5MB)
-                        </span>
-                      </div>
+                      <HiOutlinePhoto className="text-sm" />
+                      <span>Pilih File</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditImage("");
+                        setImagePreview("");
+                      }}
+                      className="rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs font-bold text-danger"
+                    >
+                      Hapus
                     </button>
                   </div>
-                )}
-              </div>
-
-              {/* Kategori Pengadaan: Import vs Lokal */}
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                  Kategori Pengadaan Suku Cadang
-                </label>
-                <div className="grid grid-cols-2 gap-2">
+                </div>
+              ) : (
+                /* 3. JIKA BELUM ADA GAMBAR: OPSI KAMERA & FILE */
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Opsi Kamera */}
                   <button
                     type="button"
-                    onClick={() => setEditIsImport(0)}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-semibold transition-all ${
-                      editIsImport === 0
-                        ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
-                        : "border-stroke text-body hover:bg-gray-50 dark:border-strokedark dark:text-bodydark"
-                    }`}
+                    onClick={() => {
+                      if (hasCamera) {
+                        setCameraLoading(true);
+                        setIsCameraActive(true);
+                      } else {
+                        cameraInputRef.current?.click();
+                      }
+                    }}
+                    className="group flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center text-primary transition-all hover:border-primary hover:bg-primary/10"
                   >
-                    <span>🏢 Barang Lokal</span>
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white shadow-md transition-transform group-hover:scale-110">
+                      <HiOutlineCamera className="text-xl" />
+                    </div>
+                    <div>
+                      <span className="block text-xs font-bold text-black dark:text-white">
+                        Ambil dari Kamera
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-body dark:text-bodydark">
+                        {hasCamera
+                          ? "Buka kamera & jepret foto langsung"
+                          : "Buka kamera perangkat"}
+                      </span>
+                    </div>
                   </button>
+
+                  {/* Opsi File / Galeri */}
                   <button
                     type="button"
-                    onClick={() => setEditIsImport(1)}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-semibold transition-all ${
-                      editIsImport === 1
-                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-900/30 dark:text-indigo-300 font-bold shadow-xs"
-                        : "border-stroke text-body hover:bg-gray-50 dark:border-strokedark dark:text-bodydark"
-                    }`}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="bg-gray-50 group flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stroke p-4 text-center text-body transition-all hover:border-primary hover:text-primary dark:border-strokedark dark:bg-meta-4/10 dark:text-bodydark"
                   >
-                    <span>🚢 Barang Import</span>
+                    <div className="bg-gray-200 flex h-11 w-11 items-center justify-center rounded-full text-black shadow-sm transition-transform group-hover:scale-110 dark:bg-meta-4 dark:text-white">
+                      <HiOutlinePhoto className="text-xl" />
+                    </div>
+                    <div>
+                      <span className="block text-xs font-bold text-black dark:text-white">
+                        Pilih dari Galeri / File
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-body dark:text-bodydark">
+                        JPG, PNG, atau WebP (Maks 5MB)
+                      </span>
+                    </div>
                   </button>
                 </div>
-                {editIsImport === 1 && (
-                  <p className="mt-1.5 text-[10px] text-indigo-600 dark:text-indigo-400">
-                    *Barang import otomatis mengaktifkan kalkulasi proyeksi lead time 3 bulan & 6 bulan di halaman detail.
-                  </p>
-                )}
-              </div>
+              )}
+            </div>
 
-              {/* Status Suku Cadang: Aktif vs Discontinue */}
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                  Status Ketersediaan
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditStatus("Aktif")}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-semibold transition-all ${
-                      editStatus === "Aktif"
-                        ? "border-success bg-success/10 text-success font-bold"
-                        : "border-stroke text-body hover:bg-gray-50 dark:border-strokedark dark:text-bodydark"
+            {/* Kategori Pengadaan: Import vs Lokal */}
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
+                Kategori Pengadaan Suku Cadang
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditIsImport(0)}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editIsImport === 0
+                      ? "shadow-xs border-primary bg-primary/10 font-bold text-primary"
+                      : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
                     }`}
-                  >
-                    <span>Aktif</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditStatus("Discontinue")}
-                    className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 px-3 text-xs font-semibold transition-all ${
-                      editStatus === "Discontinue"
-                        ? "border-danger bg-danger/10 text-danger font-bold"
-                        : "border-stroke text-body hover:bg-gray-50 dark:border-strokedark dark:text-bodydark"
+                >
+                  <span>🏢 Barang Lokal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditIsImport(1)}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editIsImport === 1
+                      ? "shadow-xs border-indigo-600 bg-indigo-50 font-bold text-indigo-700 dark:border-indigo-500 dark:bg-indigo-900/30 dark:text-indigo-300"
+                      : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
                     }`}
-                  >
-                    <span>Discontinue</span>
-                  </button>
-                </div>
+                >
+                  <span>🚢 Barang Import</span>
+                </button>
               </div>
+              {editIsImport === 1 && (
+                <p className="mt-1.5 text-[10px] text-indigo-600 dark:text-indigo-400">
+                  *Barang import otomatis mengaktifkan kalkulasi proyeksi lead
+                  time 3 bulan & 6 bulan di halaman detail.
+                </p>
+              )}
+            </div>
 
-              {/* Deskripsi Part */}
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                  Deskripsi Suku Cadang *
-                </label>
-                <CommonInput
-                  type="text"
-                  placeholder="Nama atau deskripsi part..."
-                  input={editDesc}
-                  onInputChange={(val) => setEditDesc(val)}
-                />
-              </div>
-
-              {/* Vendor Code & Unit */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                    Part Number / Vendor
-                  </label>
-                  <CommonInput
-                    type="text"
-                    placeholder="Kode part/vendor..."
-                    input={editVendorCode}
-                    onInputChange={(val) => setEditVendorCode(val)}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                    Satuan Ukur
-                  </label>
-                  <CommonInput
-                    type="text"
-                    placeholder="pcs, set, meter, dll..."
-                    input={editUnit}
-                    onInputChange={(val) => setEditUnit(val)}
-                  />
-                </div>
-              </div>
-
-              {/* Location */}
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                  Lokasi Rak / Gudang
-                </label>
-                <CommonInput
-                  type="text"
-                  placeholder="Contoh: Rak A-02..."
-                  input={editLocation}
-                  onInputChange={(val) => setEditLocation(val)}
-                />
-              </div>
-
-              {/* Remark */}
-              <div>
-                <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
-                  Catatan Tambahan (Remark)
-                </label>
-                <textarea
-                  rows={2}
-                  value={editRemark}
-                  onChange={(e) => setEditRemark(e.target.value)}
-                  placeholder="Catatan tambahan spesifikasi atau vendor..."
-                  className="w-full rounded-xl border border-stroke bg-transparent p-3 text-xs outline-none focus:border-primary dark:border-strokedark dark:bg-meta-4/20"
-                />
+            {/* Status Suku Cadang: Aktif vs Discontinue */}
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
+                Status Ketersediaan
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditStatus("Aktif")}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editStatus === "Aktif"
+                      ? "border-success bg-success/10 font-bold text-success"
+                      : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
+                    }`}
+                >
+                  <span>Aktif</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditStatus("Discontinue")}
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editStatus === "Discontinue"
+                      ? "border-danger bg-danger/10 font-bold text-danger"
+                      : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
+                    }`}
+                >
+                  <span>Discontinue</span>
+                </button>
               </div>
             </div>
 
-            {/* Footer: Fixed at bottom */}
-            <div className="shrink-0 flex items-center justify-end gap-2.5 p-4 border-t border-stroke/60 dark:border-strokedark/60 bg-gray-50/80 dark:bg-meta-4/20">
+            {/* Deskripsi Part */}
+            <FormInput
+              label="Deskripsi Suku Cadang"
+              required
+              type="text"
+              placeholder="Nama atau deskripsi part..."
+              value={editDesc}
+              onChange={(val) => setEditDesc(val)}
+            />
+
+            {/* Vendor Code & Unit */}
+            <div className="grid grid-cols-2 gap-3">
+              <FormInput
+                label="Part Number / Vendor"
+                type="text"
+                placeholder="Kode part/vendor..."
+                value={editVendorCode}
+                onChange={(val) => setEditVendorCode(val)}
+              />
+
+              <FormInput
+                label="Satuan Ukur"
+                type="text"
+                placeholder="pcs, set, meter, dll..."
+                value={editUnit}
+                onChange={(val) => setEditUnit(val)}
+              />
+            </div>
+
+            {/* Location */}
+            <FormInput
+              label="Lokasi Rak / Gudang"
+              type="text"
+              placeholder="Contoh: Rak A-02..."
+              value={editLocation}
+              onChange={(val) => setEditLocation(val)}
+            />
+
+            {/* Remark */}
+            <FormInput
+              label="Catatan Tambahan (Remark)"
+              type="textarea"
+              rows={2}
+              placeholder="Catatan tambahan spesifikasi atau vendor..."
+              value={editRemark}
+              onChange={(val) => setEditRemark(val)}
+            />
+          </div>
+        </CustomModal>
+
+        {/* Modal Konfirmasi Hapus Suku Cadang */}
+        <CustomModal
+          isOpen={deleteConfirm}
+          onClose={() => setDeleteConfirm(false)}
+          icon={<HiOutlineTrash className="text-xl text-danger" />}
+          title="Hapus Suku Cadang"
+          subtitle="Tindakan ini akan menghapus data suku cadang dari daftar aktif"
+          maxWidth="max-w-md"
+          footer={
+            <div className="flex items-center justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => {
-                  setIsCameraActive(false);
-                  setEditModal(false);
-                }}
-                className="rounded-xl border border-stroke px-4 py-2 text-xs font-medium text-black hover:bg-gray-100 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/40 transition-colors"
+                onClick={() => setDeleteConfirm(false)}
+                className="hover:bg-gray-100 rounded-xl border border-stroke px-4 py-2 text-xs font-medium text-black transition-colors dark:border-strokedark dark:text-white dark:hover:bg-meta-4/40"
               >
                 Batal
               </button>
               <button
                 type="button"
-                disabled={savingEdit}
-                onClick={handleSaveEdit}
-                className="rounded-xl bg-primary px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-opacity-90 disabled:opacity-50 transition-all active:scale-[0.99]"
+                disabled={deleteOnload}
+                onClick={delete_part}
+                className="rounded-xl bg-danger px-4 py-2 text-xs font-bold text-white shadow transition-all hover:bg-opacity-90 disabled:opacity-50"
               >
-                {savingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                {deleteOnload ? "Menghapus..." : "Ya, Hapus Part"}
               </button>
             </div>
-          </div>
+          }
+        >
+          <p className="text-xs leading-relaxed text-body dark:text-bodydark">
+            Apakah Anda yakin ingin menghapus suku cadang{" "}
+            <strong className="text-black dark:text-white">
+              {detailData["description"] || params.idPart}
+            </strong>
+            ?
+          </p>
         </CustomModal>
 
         {/* Lightbox for full size photo preview */}

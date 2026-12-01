@@ -16,6 +16,7 @@ if (!global._dbPool) {
     queueLimit: 0,
     enableKeepAlive: true,
     keepAliveInitialDelay: 10000,
+    dateStrings: true,
   });
 }
 

@@ -5,10 +5,12 @@ import axios from "axios";
 import Webcam from "react-webcam";
 import UserAuth from "./auth";
 import DefaultLayout from "./Layouts/DefaultLayout";
-import { PageCard, PageCardLimited } from "@/components/card";
-import { CommonInput } from "@/components/input";
-import { PageLoader } from "./loader";
-import { CustomModal } from "./modal";
+import { PageCardLimited } from "@/components/card";
+import { FormInput } from "@/components/FormInput";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import { DetailSkeleton } from "./loader";
+import CustomModal from "@/components/CustomModal";
 import { IMAGE_ASSET, IMAGE_USER, IMAGE_GALLERY } from "@/utils/constant";
 import paginateData from "@/utils/pagination";
 import {
@@ -70,6 +72,7 @@ export default function DetailAssetWeb({ idAsset }) {
 
   const [itemPerPage, setItemPerPage] = useState(10);
   const [filteredDataService, setFilteredDataService] = useState([]);
+  const [totalServiceCount, setTotalServiceCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(0);
 
@@ -97,7 +100,9 @@ export default function DetailAssetWeb({ idAsset }) {
   const [loadingPartsUsage, setLoadingPartsUsage] = useState(true);
   const [selectedUsageMonth, setSelectedUsageMonth] = useState("ALL");
   const [routinePage, setRoutinePage] = useState(1);
+  const [routinePageSize, setRoutinePageSize] = useState(10);
   const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
 
   // Edit Asset States
   const [openEditAssetModalState, setOpenEditAssetModalState] = useState(false);
@@ -394,6 +399,7 @@ export default function DetailAssetWeb({ idAsset }) {
       currentPage,
       itemPerPage,
     );
+    setTotalServiceCount(filterService.length);
     setFilteredDataService(data);
     setLastPage(pageLast);
   }, [keyword, dataService, currentPage, itemPerPage]);
@@ -430,10 +436,9 @@ export default function DetailAssetWeb({ idAsset }) {
 
   // Pagination & Filter calculations for Parts Usage
   const routineItems = partsUsage.routine_needs || [];
-  const routineTotalPages = Math.max(1, Math.ceil(routineItems.length / 10));
   const displayedRoutineItems = routineItems.slice(
-    (routinePage - 1) * 10,
-    routinePage * 10,
+    (routinePage - 1) * routinePageSize,
+    routinePage * routinePageSize,
   );
 
   const allHistoryItems = (partsUsage.monthly_breakdown || []).flatMap((m) =>
@@ -467,104 +472,45 @@ export default function DetailAssetWeb({ idAsset }) {
           month_label: currentMonthData?.month_label,
         }));
 
-  const historyTotalPages = Math.max(
-    1,
-    Math.ceil(currentFilteredHistory.length / 10),
-  );
   const displayedHistoryItems = currentFilteredHistory.slice(
-    (historyPage - 1) * 10,
-    historyPage * 10,
+    (historyPage - 1) * historyPageSize,
+    historyPage * historyPageSize,
   );
+
+  const optionItems = [
+    {
+      label: "Edit Data Aset",
+      icon: <HiOutlinePencilSquare className="text-primary" />,
+      onClick: openEditAssetModal,
+    },
+    {
+      label: "Kembali ke Daftar Aset",
+      icon: <HiArrowLeft className="text-body dark:text-bodydark" />,
+      onClick: () => router.push("/asset"),
+    },
+  ];
 
   return (
     <UserAuth>
-      {loader ? (
-        <PageLoader />
-      ) : (
-        <DefaultLayout>
+      <DefaultLayout>
+        {loader ? (
+          <DetailSkeleton />
+        ) : (
           <div className="mx-auto max-w-7xl space-y-6">
-            {/* Header / Breadcrumb */}
+            {/* Header */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.push("/asset")}
-                  className="hover:bg-gray-50 flex h-10 w-10 items-center justify-center rounded-xl border border-stroke bg-white text-black shadow-sm transition-all dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:bg-meta-4/30"
-                >
-                  <HiArrowLeft className="text-xl" />
-                </button>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-primary">
-                      {dataAsset.ID_Asset}
-                    </span>
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-                      {dataAsset.Type}
-                    </span>
-                  </div>
-                  <h1 className="text-xl font-bold text-black dark:text-white">
-                    {dataAsset.Description || "Detail Aset"}
-                  </h1>
-                </div>
-              </div>
-
-              {/* Status Badges */}
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Status Kesiapan Unit */}
-                <span
-                  className={`rounded-full px-3 py-1 text-xs font-bold ${
-                    dataAsset.Available === 1 && dataAsset.Reserve === 1
-                      ? "bg-warning/15 text-warning"
-                      : dataAsset.Available === 0 && dataAsset.Reserve === 1
-                        ? "bg-danger/15 text-danger"
-                        : "bg-success/15 text-success"
-                  }`}
-                >
-                  {dataAsset.Available === 1 && dataAsset.Reserve === 1
-                    ? "Reserved for service"
-                    : dataAsset.Available === 0 && dataAsset.Reserve === 1
-                      ? "Dalam Pengerjaan"
-                      : "Siap Operasi (Ready)"}
-                </span>
-
-                {/* Status Perbaikan (Corrective Maintenance) */}
-                {activeCM ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm"
-                    style={{ backgroundColor: RepairStatus(String(activeCM.Step))?.hexColor || "#D34053" }}
-                    title={`Tiket Perbaikan: #${activeCM.ID_Request} - ${activeCM.Problem || ""}`}
-                  >
-                    <HiOutlineWrenchScrewdriver className="text-sm" />
-                    <span>Perbaikan: {RepairStatus(String(activeCM.Step))?.status}</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-meta-4/40 px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                    <HiOutlineWrenchScrewdriver className="text-sm opacity-60" />
-                    <span>Perbaikan: Normal</span>
-                  </span>
-                )}
-
-                {/* Status Perawatan (Preventive Maintenance) */}
-                {activePM ? (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm"
-                    style={{ backgroundColor: RepairStatus(String(activePM.Step))?.hexColor || "#259AE6" }}
-                    title={`Tiket Perawatan: #${activePM.ID_Request}`}
-                  >
-                    <HiOutlineCalendar className="text-sm" />
-                    <span>Perawatan: {RepairStatus(String(activePM.Step))?.status}</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-meta-4/40 px-2.5 py-1 text-xs font-medium text-slate-500 dark:text-slate-400">
-                    <HiOutlineCalendar className="text-sm opacity-60" />
-                    <span>Perawatan: Terjadwal</span>
-                  </span>
-                )}
+              <div>
+                <h1 className="text-xl font-bold text-black dark:text-white">
+                  Detail Aset
+                </h1>
+                <p className="text-xs text-body dark:text-bodydark">
+                  Kode: <span className="font-mono font-semibold text-primary">{dataAsset.ID_Asset}</span> &bull; Tipe: {dataAsset.Type || "-"} &bull; {dataAsset.Description || "-"}
+                </p>
               </div>
             </div>
 
             {/* Asset Identity Card */}
-            <PageCard>
+            <PageCardLimited>
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 {/* Information Specs */}
                 <div className="space-y-4 lg:col-span-2">
@@ -577,14 +523,7 @@ export default function DetailAssetWeb({ idAsset }) {
                         Data identitas dan riwayat pendaftaran unit dalam sistem
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={openEditAssetModal}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary shadow-sm transition-all hover:bg-primary/20"
-                    >
-                      <HiOutlinePencilSquare className="text-sm" />
-                      <span>Edit Data Aset</span>
-                    </button>
+                    <OptionDropdown label="Option" items={optionItems} />
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 text-xs">
@@ -706,7 +645,7 @@ export default function DetailAssetWeb({ idAsset }) {
                   </span>
                 </div>
               </div>
-            </PageCard>
+            </PageCardLimited>
 
             {/* Lightbox Modals */}
             {dataAsset.Image && (
@@ -726,24 +665,33 @@ export default function DetailAssetWeb({ idAsset }) {
 
             {/* Modal Edit Data Aset */}
             <CustomModal
-              isVisible={openEditAssetModalState}
-              isSmallWidth="lg"
+              isOpen={openEditAssetModalState}
               onClose={() => setOpenEditAssetModalState(false)}
-            >
-              <div className="flex items-center justify-between border-b border-stroke px-5 py-4 dark:border-strokedark">
-                <div>
-                  <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-black dark:text-white">
-                    <HiOutlinePencilSquare className="text-base text-primary" />
-                    Edit Data #{dataAsset.ID_Asset}
-                  </h3>
-                  <span className="text-xs text-body dark:text-bodydark">
-                    Perbarui informasi spesifikasi atau foto unit
-                    mesin/kendaraan
-                  </span>
+              icon={<HiOutlinePencilSquare className="text-xl text-primary" />}
+              title={`Edit Data #${dataAsset.ID_Asset || ""}`}
+              subtitle="Perbarui informasi spesifikasi atau foto unit mesin/kendaraan"
+              maxWidth="max-w-3xl"
+              footer={
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOpenEditAssetModalState(false)}
+                    className="rounded-xl border border-stroke px-4 py-2 text-xs font-medium text-black hover:bg-gray-100 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/40 transition-colors"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingAsset}
+                    onClick={handleSaveAsset}
+                    className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
+                  >
+                    {savingAsset ? "Menyimpan..." : "Simpan Perubahan Aset"}
+                  </button>
                 </div>
-              </div>
-
-              <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5 text-xs">
+              }
+            >
+              <div className="space-y-4 text-xs">
                 {/* 1. JIKA KAMERA SEDANG AKTIF: TAMPILKAN LIVE WEBCAM VIEWFINDER */}
                 {isCameraActive ? (
                   <div className="relative space-y-2 overflow-hidden rounded-2xl border-2 border-primary/60 bg-black p-2 shadow-lg">
@@ -910,120 +858,78 @@ export default function DetailAssetWeb({ idAsset }) {
                 {/* Grid Input Form Fields */}
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Deskripsi / Nama Aset{" "}
-                      <span className="text-danger">*</span>
-                    </label>
-                    <CommonInput
-                      input={editDesc}
+                    <FormInput
+                      label="Deskripsi / Nama Aset"
+                      required
+                      value={editDesc}
                       type="text"
                       placeholder="Nama / Deskripsi unit..."
-                      onInputChange={(val) => setEditDesc(val)}
+                      onChange={(val) => setEditDesc(val)}
                     />
                   </div>
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Manufaktur / Brand
-                    </label>
-                    <CommonInput
-                      input={editManufacture}
-                      type="text"
-                      placeholder="Contoh: Mitsubishi, Daikin, dll..."
-                      onInputChange={(val) => setEditManufacture(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="Manufaktur / Brand"
+                    value={editManufacture}
+                    type="text"
+                    placeholder="Contoh: Mitsubishi, Daikin, dll..."
+                    onChange={(val) => setEditManufacture(val)}
+                  />
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Model / Seri
-                    </label>
-                    <CommonInput
-                      input={editModel}
-                      type="text"
-                      placeholder="Nomor model / tipe..."
-                      onInputChange={(val) => setEditModel(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="Model / Seri"
+                    value={editModel}
+                    type="text"
+                    placeholder="Nomor model / tipe..."
+                    onChange={(val) => setEditModel(val)}
+                  />
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      No. Polisi / No. Unit
-                    </label>
-                    <CommonInput
-                      input={editNo}
-                      type="text"
-                      placeholder="Nomor plat atau kode fisik unit..."
-                      onInputChange={(val) => setEditNo(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="No. Polisi / No. Unit"
+                    value={editNo}
+                    type="text"
+                    placeholder="Nomor plat atau kode fisik unit..."
+                    onChange={(val) => setEditNo(val)}
+                  />
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Lokasi / Penempatan
-                    </label>
-                    <CommonInput
-                      input={editLocation}
-                      type="text"
-                      placeholder="Gedung, lantai, area..."
-                      onInputChange={(val) => setEditLocation(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="Lokasi / Penempatan"
+                    value={editLocation}
+                    type="text"
+                    placeholder="Gedung, lantai, area..."
+                    onChange={(val) => setEditLocation(val)}
+                  />
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Penanggung Jawab / User
-                    </label>
-                    <CommonInput
-                      input={editUser}
-                      type="text"
-                      placeholder="Nama pemegang unit..."
-                      onInputChange={(val) => setEditUser(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="Penanggung Jawab / User"
+                    value={editUser}
+                    type="text"
+                    placeholder="Nama pemegang unit..."
+                    onChange={(val) => setEditUser(val)}
+                  />
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Kategori PM
-                    </label>
-                    <CommonInput
-                      input={editPMCategory}
-                      type="text"
-                      placeholder="Kategori preventive maintenance..."
-                      onInputChange={(val) => setEditPMCategory(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="Kategori PM"
+                    value={editPMCategory}
+                    type="text"
+                    placeholder="Kategori preventive maintenance..."
+                    onChange={(val) => setEditPMCategory(val)}
+                  />
 
-                  <div>
-                    <label className="mb-1 block text-[10px] font-semibold text-body dark:text-bodydark">
-                      Tahun Pembuatan
-                    </label>
-                    <CommonInput
-                      input={editYear}
-                      type="text"
-                      placeholder="Contoh: 2021..."
-                      onInputChange={(val) => setEditYear(val)}
-                    />
-                  </div>
+                  <FormInput
+                    label="Tahun Pembuatan"
+                    value={editYear}
+                    type="text"
+                    placeholder="Contoh: 2021..."
+                    onChange={(val) => setEditYear(val)}
+                  />
                 </div>
-              </div>
-
-              {/* Footer Actions */}
-              <div className="bg-gray-50/50 flex items-center justify-end gap-2 border-t border-stroke px-5 py-3 dark:border-strokedark dark:bg-meta-4/20">
-                <button
-                  type="button"
-                  disabled={savingAsset}
-                  onClick={handleSaveAsset}
-                  className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
-                >
-                  {savingAsset ? "Menyimpan..." : "Simpan Perubahan Aset"}
-                </button>
               </div>
             </CustomModal>
 
             {/* KHUSUS ASSET GENSET BFNMF0402: MENU & RIWAYAT PEMANASAN */}
             {dataAsset.ID_Asset === "BFNMF0402" && (
-              <PageCard>
+              <PageCardLimited>
                 <div className="space-y-4">
                   <div className="flex items-center justify-between border-b border-stroke pb-3 dark:border-strokedark">
                     <div className="flex items-center gap-2.5">
@@ -1043,7 +949,7 @@ export default function DetailAssetWeb({ idAsset }) {
                   </div>
                   <Pemanasan />
                 </div>
-              </PageCard>
+              </PageCardLimited>
             )}
 
             {/* 1. DATA PERBAIKAN: Kartu Riwayat Perawatan & Perbaikan (F.BFNM.026/0) */}
@@ -1073,36 +979,35 @@ export default function DetailAssetWeb({ idAsset }) {
 
                   {/* Search Bar */}
                   <div className="w-full sm:w-72">
-                    <CommonInput
-                      input={keyword}
+                    <FormInput
+                      value={keyword}
                       type="text"
-                      onInputChange={(val) => setKeyword(val)}
+                      onChange={(val) => setKeyword(val)}
                       placeholder="Cari tiket, kendala, atau pemohon..."
-                    >
-                      <HiOutlineSearch className="text-body dark:text-bodydark" />
-                    </CommonInput>
+                      icon={<HiOutlineSearch />}
+                    />
                   </div>
                 </div>
 
                 {/* Table */}
-                <div className="overflow-x-auto">
+                <div className="overflow-x-clip">
                   <table className="w-full table-auto text-left text-xs">
-                    <thead>
-                      <tr className="bg-gray-50 border-b border-stroke text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                        <th className="px-4 py-3 font-semibold">ID Request</th>
-                        <th className="px-4 py-3 font-semibold">Tanggal</th>
-                        <th className="px-4 py-3 font-semibold">Pemohon</th>
-                        <th className="px-4 py-3 font-semibold">
+                    <thead className="sticky top-[70px] z-20 bg-slate-100 shadow-xs dark:bg-boxdark-2">
+                      <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">ID Request</th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Tanggal</th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Pemohon</th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
                           Kendala / Uraian
                         </th>
-                        <th className="px-4 py-3 font-semibold">Tipe</th>
-                        <th className="px-4 py-3 text-center font-semibold">
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Tipe</th>
+                        <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
                           Waktu Servis
                         </th>
-                        <th className="px-4 py-3 text-center font-semibold">
+                        <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
                           Status
                         </th>
-                        <th className="px-4 py-3 text-center font-semibold">
+                        <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
                           Aksi
                         </th>
                       </tr>
@@ -1230,41 +1135,24 @@ export default function DetailAssetWeb({ idAsset }) {
                 </div>
 
                 {/* Pagination Controls */}
-                {lastPage > 1 && (
-                  <div className="flex items-center justify-between border-t border-stroke pt-4 dark:border-strokedark">
-                    <span className="text-xs text-body dark:text-bodydark">
-                      Halaman {currentPage} dari {lastPage}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={currentPage <= 1}
-                        onClick={() =>
-                          setCurrentPage((p) => Math.max(1, p - 1))
-                        }
-                        className="hover:bg-gray-50 rounded-lg border border-stroke px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-40 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/20"
-                      >
-                        Sebelumnya
-                      </button>
-                      <button
-                        type="button"
-                        disabled={currentPage >= lastPage}
-                        onClick={() =>
-                          setCurrentPage((p) => Math.min(lastPage, p + 1))
-                        }
-                        className="hover:bg-gray-50 rounded-lg border border-stroke px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-40 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/20"
-                      >
-                        Berikutnya
-                      </button>
-                    </div>
-                  </div>
-                )}
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={totalServiceCount}
+                  itemsPerPage={itemPerPage}
+                  onPageChange={setCurrentPage}
+                  onItemsPerPageChange={(size) => {
+                    setItemPerPage(size);
+                    setCurrentPage(1);
+                  }}
+                  pageSizeOptions={[10, 15, 25, 50]}
+                  itemLabel="riwayat"
+                />
               </div>
             </PageCardLimited>
 
             {/* Selected Case Document Preview (F.BFNM.025/0) */}
             {selectedCase && (
-              <PageCard>
+              <PageCardLimited>
                 <div className="space-y-6">
                   {/* Document Header */}
                   <div className="flex items-start justify-between border-b border-stroke pb-4 dark:border-strokedark">
@@ -1603,11 +1491,11 @@ export default function DetailAssetWeb({ idAsset }) {
                     </div>
                   )}
                 </div>
-              </PageCard>
+              </PageCardLimited>
             )}
 
             {/* 2. PEMAKAIAN SUKU CADANG & PERKIRAAN KEBUTUHAN MESIN */}
-            <PageCard>
+            <PageCardLimited>
               <div className="space-y-6">
                 {/* Section Header */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
@@ -1779,7 +1667,7 @@ export default function DetailAssetWeb({ idAsset }) {
                             const isWarehouseReady =
                               Number(part.available || 0) >=
                               Number(part.recommended_monthly_stock || 1);
-                            const rowNumber = (routinePage - 1) * 10 + pIdx + 1;
+                            const rowNumber = (routinePage - 1) * routinePageSize + pIdx + 1;
                             return (
                               <tr
                                 key={part.id_part || pIdx}
@@ -1897,43 +1785,19 @@ export default function DetailAssetWeb({ idAsset }) {
                     </div>
                   )}
 
-                  {/* Pagination Kontrol Part Rutin (10 per page) */}
-                  {routineTotalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stroke/60 pt-3 text-xs dark:border-strokedark/60">
-                      <span className="text-body dark:text-bodydark">
-                        Menampilkan {(routinePage - 1) * 10 + 1} -{" "}
-                        {Math.min(routinePage * 10, routineItems.length)} dari{" "}
-                        {routineItems.length} suku cadang
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={routinePage === 1}
-                          onClick={() =>
-                            setRoutinePage((prev) => Math.max(1, prev - 1))
-                          }
-                          className="hover:bg-gray-100 rounded-lg border border-stroke px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-40 dark:border-strokedark dark:hover:bg-meta-4/30"
-                        >
-                          Sebelumnya
-                        </button>
-                        <span className="px-2 font-semibold text-black dark:text-white">
-                          Hal {routinePage} / {routineTotalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={routinePage === routineTotalPages}
-                          onClick={() =>
-                            setRoutinePage((prev) =>
-                              Math.min(routineTotalPages, prev + 1),
-                            )
-                          }
-                          className="hover:bg-gray-100 rounded-lg border border-stroke px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-40 dark:border-strokedark dark:hover:bg-meta-4/30"
-                        >
-                          Berikutnya
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Pagination Kontrol Part Rutin */}
+                  <Pagination
+                    currentPage={routinePage}
+                    totalItems={routineItems.length}
+                    itemsPerPage={routinePageSize}
+                    onPageChange={setRoutinePage}
+                    onItemsPerPageChange={(size) => {
+                      setRoutinePageSize(size);
+                      setRoutinePage(1);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="suku cadang"
+                  />
                 </div>
 
                 {/* Sub-section 2: Riwayat Pemakaian Part per Bulan (Dropdown Bulan & Paginasi 10/hal) */}
@@ -2040,7 +1904,7 @@ export default function DetailAssetWeb({ idAsset }) {
                           <>
                             {displayedHistoryItems.map((item, idx) => {
                               const rowNumber =
-                                (historyPage - 1) * 10 + idx + 1;
+                                (historyPage - 1) * historyPageSize + idx + 1;
                               return (
                                 <tr
                                   key={idx}
@@ -2173,52 +2037,25 @@ export default function DetailAssetWeb({ idAsset }) {
                     </table>
                   </div>
 
-                  {/* Pagination Kontrol Riwayat Pemakaian (10 per page) */}
-                  {historyTotalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stroke/60 pt-3 text-xs dark:border-strokedark/60">
-                      <span className="text-body dark:text-bodydark">
-                        Menampilkan {(historyPage - 1) * 10 + 1} -{" "}
-                        {Math.min(
-                          historyPage * 10,
-                          currentFilteredHistory.length,
-                        )}{" "}
-                        dari {currentFilteredHistory.length} transaksi
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={historyPage === 1}
-                          onClick={() =>
-                            setHistoryPage((prev) => Math.max(1, prev - 1))
-                          }
-                          className="hover:bg-gray-100 rounded-lg border border-stroke px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-40 dark:border-strokedark dark:hover:bg-meta-4/30"
-                        >
-                          Sebelumnya
-                        </button>
-                        <span className="px-2 font-semibold text-black dark:text-white">
-                          Hal {historyPage} / {historyTotalPages}
-                        </span>
-                        <button
-                          type="button"
-                          disabled={historyPage === historyTotalPages}
-                          onClick={() =>
-                            setHistoryPage((prev) =>
-                              Math.min(historyTotalPages, prev + 1),
-                            )
-                          }
-                          className="hover:bg-gray-100 rounded-lg border border-stroke px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-40 dark:border-strokedark dark:hover:bg-meta-4/30"
-                        >
-                          Berikutnya
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  {/* Pagination Kontrol Riwayat Pemakaian */}
+                  <Pagination
+                    currentPage={historyPage}
+                    totalItems={currentFilteredHistory.length}
+                    itemsPerPage={historyPageSize}
+                    onPageChange={setHistoryPage}
+                    onItemsPerPageChange={(size) => {
+                      setHistoryPageSize(size);
+                      setHistoryPage(1);
+                    }}
+                    pageSizeOptions={[10, 15, 25, 50]}
+                    itemLabel="transaksi"
+                  />
                 </div>
               </div>
-            </PageCard>
+            </PageCardLimited>
           </div>
-        </DefaultLayout>
-      )}
+        )}
+      </DefaultLayout>
 
       {/* Modal Zoom Preview Foto Dokumentasi */}
       {selectedPreviewImage && (

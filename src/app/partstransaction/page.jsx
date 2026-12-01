@@ -206,12 +206,10 @@ export default function PageTransaction() {
 
   const currentTabConfig = TAB_CONFIG[activeTab] || TAB_CONFIG.transaction;
 
-  if (!isClient) return null;
-
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* ================= MOBILE VIEW ================= */
           <div className="flex min-h-screen flex-col pb-20">
             {/* Top Bar */}

@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { resolveLocalTimestamp } from '@/utils/dateformat';
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { start: start_date, end: end_date, uid: created_by } = body;
+    const { start: start_date, end: end_date, uid: created_by, clientTime } = body;
 
     if (!start_date || !end_date) {
       return NextResponse.json(
@@ -92,10 +93,8 @@ export async function POST(request) {
       };
     });
 
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const id_report = `OP${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const created_at = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    const created_at = resolveLocalTimestamp(clientTime);
+    const id_report = `OP${created_at.replace(/[-: ]/g, '')}`;
 
     await pool.query(
       `INSERT INTO stock_opname (id_report, start_date, end_date, result, created_by, created_at)

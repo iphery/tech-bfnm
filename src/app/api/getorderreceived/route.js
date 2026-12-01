@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { registerFifoIn } from '@/lib/fifo';
+import { resolveLocalTimestamp } from '@/utils/dateformat';
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { idRegister, date: receive_date, uid: receiver, list: lists } = body;
+    const { idRegister, date: receive_date, uid: receiver, list: lists, clientTime } = body;
 
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const created = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    const created = resolveLocalTimestamp(clientTime);
 
     if (Array.isArray(lists)) {
       for (const item of lists) {

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import db from "@/lib/db";
+import { resolveLocalTimestamp } from "@/utils/dateformat";
 
 export async function POST(req) {
   try {
-    const { idAsset, problem, uid } = await req.json();
+    const { idAsset, problem, uid, clientTime } = await req.json();
     if (!idAsset || !problem) {
       return NextResponse.json({ error: 1, message: "ID Aset dan uraian masalah wajib diisi." }, { status: 400 });
     }
@@ -11,9 +12,8 @@ export async function POST(req) {
     const [users] = await db.query("SELECT Name FROM User WHERE Uid = ?", [uid]);
     const username = users[0]?.Name || "Staff";
 
-    const now = new Date();
-    const idRegister = now.toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
-    const created = now.toISOString().slice(0, 19).replace("T", " ");
+    const created = resolveLocalTimestamp(clientTime);
+    const idRegister = created.replace(/[-: ]/g, "");
 
     await db.query(
       `INSERT INTO Request (ID_Request, ID_Asset, Time_Request, Maintenance_Type, Problem, Requestor, Step, ID_Requestor)
