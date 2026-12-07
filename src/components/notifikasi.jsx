@@ -3,6 +3,7 @@ import axios from "axios";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Loader from "./common/Loader";
+import { getLocalTimestamp } from "@/utils/dateformat";
 
 export default function Notifikasi() {
   const [level, setLevel] = useState("");
@@ -31,6 +32,7 @@ export default function Notifikasi() {
     try {
       const response = await axios.post("/api/closepending", {
         uid: uid,
+        clientTime: getLocalTimestamp(),
       });
 
       if (response.status === 200) {

@@ -12,6 +12,7 @@ import Pagination from "@/components/Pagination";
 import CustomModal from "@/components/CustomModal";
 import { NotifyError, NotifySuccess } from "@/utils/notify";
 import { RepairStatus } from "@/utils/repairstatus";
+import { getLocalTimestamp } from "@/utils/dateformat";
 
 // Icons
 import {
@@ -150,6 +151,7 @@ export default function MaintenanceSchedulePage() {
       const response = await axios.post("/api/createmaintenance", {
         idAsset,
         uid: userUid,
+        clientTime: getLocalTimestamp(),
       });
 
       if (response.data && response.data.error === 0) {

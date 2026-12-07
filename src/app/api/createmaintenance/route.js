@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { resolveLocalTimestamp } from '@/utils/dateformat';
 
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { idAsset, uid } = body;
+    const { idAsset, uid, clientTime } = body;
 
     let username = 'User';
     if (uid) {
@@ -14,10 +15,8 @@ export async function POST(request) {
       }
     }
 
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const idRegister = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-    const timeRequest = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    const timeRequest = resolveLocalTimestamp(clientTime);
+    const idRegister = timeRequest.replace(/[-: ]/g, '');
 
     await pool.query(
       `INSERT INTO Request (ID_Request, ID_Asset, Time_Request, Maintenance_Type, Problem, Requestor, Step, ID_Requestor)

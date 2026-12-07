@@ -16,6 +16,7 @@ import {
   formatDateLocal,
   getCurrentDate,
   getCurrentTime,
+  getLocalTimestamp,
 } from "@/utils/dateformat";
 import paginateData from "@/utils/pagination";
 import { NotifyError, NotifySuccess } from "@/utils/notify";
@@ -546,6 +547,7 @@ export default function DetailAssetMobile({ idAsset }) {
         solution: caseSolution,
         uid: parseUser[0]?.["Uid"],
         receivePart: receiveDateTime,
+        clientTime: getLocalTimestamp(),
       });
 
       if (response.status === 200) {
@@ -584,6 +586,7 @@ export default function DetailAssetMobile({ idAsset }) {
       const response = await axios.post("/api/createmaintenance", {
         idAsset: idasset,
         uid: userUid,
+        clientTime: getLocalTimestamp(),
       });
 
       if (response.status === 200) {
@@ -2485,6 +2488,7 @@ export default function DetailAssetMobile({ idAsset }) {
                     idAsset: idAsset,
                     problem: inputRequestPerbaikan,
                     uid: uid,
+                    clientTime: getLocalTimestamp(),
                   });
                   if (res.data?.error === 1) {
                     NotifyError(res.data.message);
