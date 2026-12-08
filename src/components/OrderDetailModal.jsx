@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import CustomModal from "@/components/CustomModal";
 import { FormInput, FormCurrencyInput, FormSelect } from "@/components/FormInput";
@@ -24,10 +24,12 @@ export default function OrderDetailModal({
   const [dataOrderDetail, setDataOrderDetail] = useState([]);
   const [loader, setLoader] = useState(false);
   const [onSubmit, setOnSubmit] = useState(false);
+  const submitLockRef = useRef(false);
   const [loaderDelete, setLoaderDelete] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [isEditingDetails, setIsEditingDetails] = useState(false);
   const [savingDetails, setSavingDetails] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const groupBudget = [
     { value: "ME01", label: "ME01 - Pelumasan" },
@@ -99,7 +101,8 @@ export default function OrderDetailModal({
   }, [isOpen, idRegister]);
 
   const receive_parts = async () => {
-    if (onSubmit) return;
+    if (submitLockRef.current || onSubmit) return;
+    submitLockRef.current = true;
     setOnSubmit(true);
     let hasErr = false;
 
@@ -143,13 +146,16 @@ export default function OrderDetailModal({
     setSellerError(nextSellerErr);
 
     if (hasErr) {
-      NotifyError(
-        "Harap lengkapi harga, pos anggaran, dan supplier untuk semua item"
-      );
+      const msg =
+        "Harap lengkapi harga, pos anggaran, dan supplier untuk semua item";
+      setFormError(msg);
+      NotifyError(msg);
+      submitLockRef.current = false;
       setOnSubmit(false);
       return;
     }
 
+    setFormError("");
     try {
       const user = localStorage.getItem("info");
       const parseUser = user ? JSON.parse(user) : [{}];
@@ -170,8 +176,10 @@ export default function OrderDetailModal({
         onSuccess?.();
       }
     } catch (e) {
+      setFormError("Gagal menyimpan penerimaan barang");
       NotifyError("Gagal menyimpan penerimaan barang");
     } finally {
+      submitLockRef.current = false;
       setOnSubmit(false);
     }
   };
@@ -276,6 +284,19 @@ export default function OrderDetailModal({
         </div>
       ) : (
         <div className="space-y-4">
+          {formError && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs font-semibold text-danger">
+              <span>{formError}</span>
+              <button
+                type="button"
+                onClick={() => setFormError("")}
+                className="shrink-0 text-danger/80 hover:text-danger"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {/* Status & Delete Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stroke bg-slate-50/70 p-3.5 dark:border-strokedark dark:bg-meta-4/20">
             <div className="flex items-center gap-2">

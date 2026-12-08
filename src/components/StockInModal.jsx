@@ -53,6 +53,7 @@ export default function StockInModal({ isOpen, onClose, onSuccess, initialItems 
 
   const [listOrder, setListOrder] = useState([]);
   const [loadingSubmit, setLoadingSubmit] = useState(false);
+  const submitLockRef = useRef(false);
   const [emptyListAlert, setEmptyListAlert] = useState(false);
 
   const focusKeyword = useRef(null);
@@ -175,7 +176,10 @@ export default function StockInModal({ isOpen, onClose, onSuccess, initialItems 
       setNonStockUnitError(true);
       hasErr = true;
     }
-    if (hasErr) return;
+    if (hasErr) {
+      submitLockRef.current = false;
+      return;
+    }
 
     setListOrder((prev) => [
       ...prev,
@@ -207,7 +211,8 @@ export default function StockInModal({ isOpen, onClose, onSuccess, initialItems 
     !inputDate || !inputDPM.trim() || listOrder.length === 0;
 
   const save_item = async () => {
-    if (loadingSubmit || isFormIncomplete) return;
+    if (submitLockRef.current || loadingSubmit || isFormIncomplete) return;
+    submitLockRef.current = true;
 
     let hasErr = false;
     if (!inputDate) {
@@ -222,7 +227,10 @@ export default function StockInModal({ isOpen, onClose, onSuccess, initialItems 
       setEmptyListAlert(true);
       hasErr = true;
     }
-    if (hasErr) return;
+    if (hasErr) {
+      submitLockRef.current = false;
+      return;
+    }
 
     setLoadingSubmit(true);
     try {
@@ -248,6 +256,7 @@ export default function StockInModal({ isOpen, onClose, onSuccess, initialItems 
     } catch (e) {
       NotifyError("Gagal menyimpan order pengadaan");
     } finally {
+      submitLockRef.current = false;
       setLoadingSubmit(false);
     }
   };

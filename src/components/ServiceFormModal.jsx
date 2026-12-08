@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import axios from "axios";
 import CustomModal from "@/components/CustomModal";
 import { FormInput, SearchDropdownInput } from "@/components/FormInput";
@@ -26,6 +26,7 @@ export default function ServiceFormModal({
   );
   const [inputData, setInputData] = useState([]);
   const [onloadSubmit, setOnloadSubmit] = useState(false);
+  const submitLockRef = useRef(false);
   const [loadingData, setLoadingData] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -207,7 +208,8 @@ export default function ServiceFormModal({
   }, [serviceDate, inputData]);
 
   const handleSubmit = async () => {
-    if (onloadSubmit || isFormIncomplete) return;
+    if (submitLockRef.current || onloadSubmit || isFormIncomplete) return;
+    submitLockRef.current = true;
 
     let hasError = false;
     const newErrors = {};
@@ -232,6 +234,7 @@ export default function ServiceFormModal({
     setErrors(newErrors);
     if (hasError) {
       NotifyError("Mohon lengkapi seluruh field yang wajib diisi (*).");
+      submitLockRef.current = false;
       return;
     }
 
@@ -276,6 +279,7 @@ export default function ServiceFormModal({
       console.error(err);
       NotifyError("Gagal menyimpan form DPS. Silakan coba lagi.");
     } finally {
+      submitLockRef.current = false;
       setOnloadSubmit(false);
     }
   };

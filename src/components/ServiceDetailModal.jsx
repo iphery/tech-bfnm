@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import CustomModal from "@/components/CustomModal";
 import { FormInput, FormCurrencyInput, FormSelect } from "@/components/FormInput";
@@ -25,6 +25,7 @@ export default function ServiceDetailModal({
   const [dataOrderDetail, setDataOrderDetail] = useState([]);
   const [loader, setLoader] = useState(false);
   const [onSubmit, setOnSubmit] = useState(false);
+  const submitLockRef = useRef(false);
   const [loaderDelete, setLoaderDelete] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
@@ -96,7 +97,8 @@ export default function ServiceDetailModal({
   }, [isOpen, idRegister]);
 
   const receive_parts = async () => {
-    if (onSubmit) return;
+    if (submitLockRef.current || onSubmit) return;
+    submitLockRef.current = true;
     setOnSubmit(true);
     let hasErr = false;
 
@@ -141,6 +143,7 @@ export default function ServiceDetailModal({
 
     if (hasErr) {
       NotifyError("Harap lengkapi biaya, pos anggaran, dan vendor servis");
+      submitLockRef.current = false;
       setOnSubmit(false);
       return;
     }
@@ -167,6 +170,7 @@ export default function ServiceDetailModal({
     } catch (e) {
       NotifyError("Gagal menyimpan konfirmasi penerimaan servis");
     } finally {
+      submitLockRef.current = false;
       setOnSubmit(false);
     }
   };

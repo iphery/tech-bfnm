@@ -52,6 +52,7 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
 
   const [listOrder, setListOrder] = useState([]);
   const [loadingSubmit, setLoadingSubmit] = useState(false);
+  const submitLockRef = useRef(false);
   const [emptyListAlert, setEmptyListAlert] = useState(false);
 
   useEffect(() => {
@@ -190,7 +191,8 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
     !inputDate || !inputReceiver.trim() || listOrder.length === 0;
 
   const save_data = async () => {
-    if (loadingSubmit || isFormIncomplete) return;
+    if (submitLockRef.current || loadingSubmit || isFormIncomplete) return;
+    submitLockRef.current = true;
 
     let hasError = false;
     if (!inputDate) {
@@ -205,7 +207,10 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
       setEmptyListAlert(true);
       hasError = true;
     }
-    if (hasError) return;
+    if (hasError) {
+      submitLockRef.current = false;
+      return;
+    }
 
     setLoadingSubmit(true);
     try {
@@ -234,6 +239,7 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
     } catch (e) {
       NotifyError("Gagal menyimpan pengeluaran stok");
     } finally {
+      submitLockRef.current = false;
       setLoadingSubmit(false);
     }
   };

@@ -13,6 +13,19 @@ export async function POST(request) {
 
     const created = resolveLocalTimestamp(clientTime);
 
+    // Atomic guard: klaim status service dari 0 -> 1 agar double-submit tidak memproses 2x
+    const [claimRes] = await pool.query(
+      `UPDATE service SET date_received = ?, status = 1 WHERE id_register = ? AND (status IS NULL OR status = 0)`,
+      [receive_date || created, idRegister]
+    );
+
+    if (!claimRes || claimRes.affectedRows === 0) {
+      return NextResponse.json({
+        success: true,
+        response: 'Penerimaan servis sudah dikonfirmasi sebelumnya.',
+      });
+    }
+
     if (Array.isArray(lists)) {
       for (const s of lists) {
         await pool.query(
@@ -68,11 +81,6 @@ export async function POST(request) {
         }
       }
     }
-
-    await pool.query(
-      `UPDATE service SET date_received = ?, status = 1 WHERE id_register = ?`,
-      [receive_date || created, idRegister]
-    );
 
     return NextResponse.json({
       success: true,

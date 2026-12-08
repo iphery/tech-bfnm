@@ -10,6 +10,16 @@ export async function POST(request) {
 
     const created = resolveLocalTimestamp(clientTime);
 
+    // Atomic guard: klaim status order dari 0 -> 1 agar double-submit tidak memproses 2x
+    const [claimRes] = await pool.query(
+      `UPDATE order_main SET receive_date = ?, receiver = ?, status = 1 WHERE id_register = ? AND (status IS NULL OR status = 0)`,
+      [receive_date, receiver, idRegister]
+    );
+
+    if (!claimRes || claimRes.affectedRows === 0) {
+      return NextResponse.json({ response: 'Order sudah diterima sebelumnya.' });
+    }
+
     if (Array.isArray(lists)) {
       for (const item of lists) {
         const id = item.id;
@@ -64,11 +74,6 @@ export async function POST(request) {
         }
       }
     }
-
-    await pool.query(
-      `UPDATE order_main SET receive_date = ?, receiver = ?, status = 1 WHERE id_register = ?`,
-      [receive_date, receiver, idRegister]
-    );
 
     return NextResponse.json({ response: 'Yey.. your order has been received.' });
   } catch (error) {

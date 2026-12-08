@@ -73,6 +73,7 @@ export default function RootLayout({
             pauseOnFocusLoss
             draggable
             pauseOnHover
+            style={{ zIndex: 999999 }}
           />
           <div className="min-h-screen">{children}</div>
         </body>
