@@ -399,12 +399,113 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
   return (
     <ClickOutside onClick={() => setSidebarOpen(false)}>
       <aside
-        className={`fixed left-0 top-0 z-9999 flex h-screen w-72.5 flex-col overflow-y-hidden bg-black duration-300 ease-linear dark:bg-boxdark lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-9999 flex h-screen w-72.5 flex-col overflow-hidden bg-black duration-300 ease-linear dark:bg-boxdark lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
+        {/* Cosmic Backdrop & Shooting Stars */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+        >
+          {/* Subtle Nebula Glows */}
+          <div className="absolute -left-16 -top-16 h-64 w-64 rounded-full bg-indigo-600/15 blur-3xl" />
+          <div className="absolute -right-20 top-1/3 h-72 w-72 rounded-full bg-sky-500/10 blur-3xl" />
+          <div className="absolute -bottom-20 left-1/4 h-64 w-64 rounded-full bg-violet-600/15 blur-3xl" />
+
+          {/* Subtle Twinkling Stars */}
+          {[
+            { top: "8%", left: "18%", size: 2, delay: "0s", dur: "3.5s" },
+            { top: "14%", left: "78%", size: 1.5, delay: "1.1s", dur: "4.2s" },
+            { top: "23%", left: "42%", size: 2, delay: "0.6s", dur: "3.8s" },
+            { top: "31%", left: "86%", size: 1.5, delay: "2.0s", dur: "4.6s" },
+            { top: "39%", left: "12%", size: 2, delay: "1.5s", dur: "3.2s" },
+            { top: "47%", left: "64%", size: 1.5, delay: "0.3s", dur: "4.8s" },
+            { top: "55%", left: "28%", size: 2, delay: "2.4s", dur: "3.9s" },
+            { top: "63%", left: "82%", size: 1.5, delay: "0.9s", dur: "4.1s" },
+            { top: "71%", left: "48%", size: 2, delay: "1.8s", dur: "3.6s" },
+            { top: "79%", left: "15%", size: 1.5, delay: "2.7s", dur: "4.4s" },
+            { top: "86%", left: "72%", size: 2, delay: "0.4s", dur: "3.7s" },
+            { top: "92%", left: "36%", size: 1.5, delay: "1.9s", dur: "4.5s" },
+          ].map((star, idx) => (
+            <span
+              key={idx}
+              style={{
+                top: star.top,
+                left: star.left,
+                width: `${star.size}px`,
+                height: `${star.size}px`,
+                animationDelay: star.delay,
+                animationDuration: star.dur,
+              }}
+              className="cosmic-twinkle absolute rounded-full bg-white/60"
+            />
+          ))}
+
+          {/* Shooting Stars */}
+          <span
+            style={{ top: "12%", left: "85%", animationDelay: "0.5s", animationDuration: "6.5s" }}
+            className="cosmic-shooting-star"
+          />
+          <span
+            style={{ top: "42%", left: "92%", animationDelay: "3.2s", animationDuration: "7.5s" }}
+            className="cosmic-shooting-star"
+          />
+          <span
+            style={{ top: "68%", left: "78%", animationDelay: "5.4s", animationDuration: "8.2s" }}
+            className="cosmic-shooting-star"
+          />
+        </div>
+
+        <style jsx>{`
+          @keyframes cosmicTwinkle {
+            0%, 100% {
+              opacity: 0.2;
+              transform: scale(0.9);
+            }
+            50% {
+              opacity: 0.75;
+              transform: scale(1.25);
+            }
+          }
+          @keyframes cosmicShoot {
+            0% {
+              transform: translate3d(0, 0, 0) rotate(-35deg);
+              opacity: 0;
+            }
+            6% {
+              opacity: 0.85;
+            }
+            24% {
+              transform: translate3d(-260px, 180px, 0) rotate(-35deg);
+              opacity: 0;
+            }
+            100% {
+              transform: translate3d(-260px, 180px, 0) rotate(-35deg);
+              opacity: 0;
+            }
+          }
+          .cosmic-twinkle {
+            animation-name: cosmicTwinkle;
+            animation-iteration-count: infinite;
+            animation-timing-function: ease-in-out;
+          }
+          .cosmic-shooting-star {
+            position: absolute;
+            width: 68px;
+            height: 1.5px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(125, 211, 252, 0.4), transparent);
+            box-shadow: 0 0 6px rgba(186, 230, 253, 0.65);
+            opacity: 0;
+            animation-name: cosmicShoot;
+            animation-iteration-count: infinite;
+            animation-timing-function: linear;
+          }
+        `}</style>
+
         {/* <!-- SIDEBAR HEADER --> */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-6 py-5">
+        <div className="relative z-10 flex items-center justify-between gap-3 border-b border-slate-800/80 px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-blue-500 shadow-md">
               <Image
@@ -447,7 +548,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
         </div>
         {/* <!-- SIDEBAR HEADER --> */}
 
-        <div className="no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
+        <div className="relative z-10 no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
           {/* <!-- Sidebar Menu --> */}
           <nav className="mt-5 px-4 py-4 lg:mt-9 lg:px-6">
             {menuGroups.map((group, groupIndex) => (
