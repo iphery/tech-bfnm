@@ -11,56 +11,127 @@ const Header = (props: {
 }) => {
   return (
     <header className="sticky top-0 z-999 flex h-[70px] w-full border-b border-slate-200/80 bg-gradient-to-r from-sky-50/90 via-indigo-50/45 to-white/95 backdrop-blur-md dark:border-slate-800 dark:from-slate-900/95 dark:via-boxdark/95 dark:to-boxdark/90 transition-colors duration-200">
-      {/* Subtle Expanding Water Ripples Backdrop */}
+      {/* Subtle Soft Fireworks Backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         {[
-          { left: "7%", top: "30%", size: 32, delay: "0s", dur: "4.0s", ring: "border-sky-500/60 dark:border-sky-400/45" },
-          { left: "16%", top: "70%", size: 28, delay: "1.3s", dur: "4.4s", ring: "border-violet-500/55 dark:border-violet-400/45" },
-          { left: "26%", top: "42%", size: 42, delay: "0.6s", dur: "4.8s", ring: "border-emerald-500/55 dark:border-emerald-400/45" },
-          { left: "37%", top: "65%", size: 34, delay: "2.1s", dur: "4.2s", ring: "border-amber-500/55 dark:border-amber-400/45" },
-          { left: "49%", top: "28%", size: 38, delay: "0.9s", dur: "4.6s", ring: "border-indigo-500/55 dark:border-indigo-400/45" },
-          { left: "58%", top: "68%", size: 30, delay: "2.8s", dur: "4.1s", ring: "border-rose-500/55 dark:border-rose-400/45" },
-          { left: "69%", top: "36%", size: 44, delay: "1.7s", dur: "5.0s", ring: "border-cyan-500/55 dark:border-cyan-400/45" },
-          { left: "79%", top: "64%", size: 32, delay: "0.3s", dur: "4.3s", ring: "border-teal-500/55 dark:border-teal-400/45" },
-          { left: "88%", top: "34%", size: 36, delay: "2.4s", dur: "4.5s", ring: "border-primary/60 dark:border-primary/50" },
-          { left: "94%", top: "72%", size: 28, delay: "1.1s", dur: "3.9s", ring: "border-pink-500/55 dark:border-pink-400/45" },
-        ].map((r, idx) => (
-          <span
+          { left: "12%", top: "44%", delay: "0s", dur: "4.2s", color: "text-sky-400/70 dark:text-sky-300/50" },
+          { left: "28%", top: "36%", delay: "1.5s", dur: "4.8s", color: "text-violet-400/70 dark:text-violet-300/50" },
+          { left: "46%", top: "52%", delay: "0.7s", dur: "4.5s", color: "text-emerald-400/65 dark:text-emerald-300/50" },
+          { left: "64%", top: "34%", delay: "2.4s", dur: "5.0s", color: "text-amber-400/65 dark:text-amber-300/50" },
+          { left: "80%", top: "50%", delay: "1.1s", dur: "4.4s", color: "text-rose-400/65 dark:text-rose-300/50" },
+          { left: "92%", top: "40%", delay: "3.0s", dur: "4.6s", color: "text-indigo-400/65 dark:text-indigo-300/50" },
+        ].map((fw, idx) => (
+          <div
             key={idx}
-            style={{
-              left: r.left,
-              top: r.top,
-              width: `${r.size}px`,
-              height: `${r.size}px`,
-              animationDelay: r.delay,
-              animationDuration: r.dur,
-            }}
-            className={`header-ripple absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 ${r.ring}`}
-          />
+            style={{ left: fw.left, top: fw.top }}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 ${fw.color}`}
+          >
+            {/* Launch Rocket Trail from Bottom */}
+            <span
+              style={{
+                animationDelay: fw.delay,
+                animationDuration: fw.dur,
+                background: "linear-gradient(to bottom, currentColor, transparent)",
+              }}
+              className="header-fw-rocket absolute left-0 top-0 h-5 w-[1.5px] -translate-x-1/2 rounded-full"
+            />
+
+            {/* Soft Center Flash */}
+            <span
+              style={{ animationDelay: fw.delay, animationDuration: fw.dur }}
+              className="header-fw-flash absolute left-0 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current blur-[1px]"
+            />
+
+            {/* Radial Firework Streaks */}
+            {Array.from({ length: 14 }).map((_, sIdx) => (
+              <span
+                key={sIdx}
+                style={{ transform: `rotate(${(360 / 14) * sIdx}deg)` }}
+                className="absolute left-0 top-0 h-0 w-0"
+              >
+                <span
+                  style={{
+                    animationDelay: fw.delay,
+                    animationDuration: fw.dur,
+                    background: "linear-gradient(to top, transparent, currentColor)",
+                  }}
+                  className="header-fw-streak block h-3 w-[1.5px] -translate-x-1/2 rounded-full"
+                />
+              </span>
+            ))}
+          </div>
         ))}
       </div>
 
       <style jsx>{`
-        @keyframes headerRippleExpand {
+        @keyframes fireworkRocket {
           0% {
-            transform: translate(-50%, -50%) scale(0.1);
+            transform: translate(-50%, 38px) scaleY(1);
             opacity: 0;
           }
-          15% {
-            opacity: 0.9;
+          5% {
+            opacity: 0.75;
           }
-          100% {
-            transform: translate(-50%, -50%) scale(1.15);
+          20% {
+            transform: translate(-50%, 0) scaleY(0.6);
+            opacity: 0.8;
+          }
+          24%, 100% {
+            transform: translate(-50%, 0) scaleY(0.2);
             opacity: 0;
           }
         }
-        .header-ripple {
-          animation-name: headerRippleExpand;
+        @keyframes fireworkFlash {
+          0%, 19% {
+            transform: translate(-50%, -50%) scale(0.2);
+            opacity: 0;
+          }
+          24% {
+            transform: translate(-50%, -50%) scale(1.2);
+            opacity: 0.75;
+          }
+          36%, 100% {
+            transform: translate(-50%, -50%) scale(0.2);
+            opacity: 0;
+          }
+        }
+        @keyframes fireworkStreak {
+          0%, 21% {
+            transform: translate(-50%, 0) scaleY(0.2);
+            opacity: 0;
+          }
+          28% {
+            opacity: 0.75;
+          }
+          70% {
+            transform: translate(-50%, -22px) scaleY(1);
+            opacity: 0.55;
+          }
+          100% {
+            transform: translate(-50%, -28px) scaleY(0.3);
+            opacity: 0;
+          }
+        }
+        .header-fw-rocket {
+          opacity: 0;
+          animation-name: fireworkRocket;
           animation-iteration-count: infinite;
           animation-timing-function: ease-out;
+        }
+        .header-fw-flash {
+          opacity: 0;
+          animation-name: fireworkFlash;
+          animation-iteration-count: infinite;
+          animation-timing-function: ease-out;
+        }
+        .header-fw-streak {
+          opacity: 0;
+          animation-name: fireworkStreak;
+          animation-iteration-count: infinite;
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
         }
       `}</style>
 
