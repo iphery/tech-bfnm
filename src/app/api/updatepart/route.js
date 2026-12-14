@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import fs from 'fs';
 import path from 'path';
+import { ensurePartsSchema } from '@/lib/partsSchema';
 
 export async function POST(request) {
   try {
+    await ensurePartsSchema(pool);
     const body = await request.json();
     const {
       idPart,
@@ -13,6 +15,7 @@ export async function POST(request) {
       unit,
       location,
       remark,
+      branch,
       status,
       is_import,
       image,
@@ -122,6 +125,10 @@ export async function POST(request) {
     if (remark !== undefined) {
       fields.push('remark = ?');
       values.push(remark);
+    }
+    if (branch !== undefined) {
+      fields.push('branch = ?');
+      values.push(branch);
     }
     if (status !== undefined) {
       fields.push('status = ?');

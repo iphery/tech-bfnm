@@ -59,6 +59,7 @@ export default function StockOpnamePage() {
   const [endDate, setEndDate] = useState(
     new Date().toISOString().substring(0, 10),
   );
+  const [branch, setBranch] = useState("");
   const [ongenerate, setOngenerate] = useState(false);
 
   // Delete State
@@ -142,6 +143,7 @@ export default function StockOpnamePage() {
       const res = await axios.post("/api/generateopname", {
         start: startDate,
         end: endDate,
+        branch: branch === "ALL" ? "" : branch,
         uid: parseUser[0]?.Uid || "",
         clientTime: getLocalTimestamp(),
       });
@@ -372,6 +374,9 @@ export default function StockOpnamePage() {
                           <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
                             ID Laporan
                           </th>
+                          <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
+                            Branch
+                          </th>
                           <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
                             Periode Audit
                           </th>
@@ -389,14 +394,14 @@ export default function StockOpnamePage() {
                       <tbody className="divide-y divide-stroke dark:divide-strokedark">
                         {loader && orderData.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-0">
-                              <TableSkeleton rows={8} cols={5} />
+                            <td colSpan={6} className="p-0">
+                              <TableSkeleton rows={8} cols={6} />
                             </td>
                           </tr>
                         ) : orderData.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={5}
+                              colSpan={6}
                               className="py-8 text-center text-body dark:text-bodydark"
                             >
                               Tidak ada laporan stock opname.
@@ -413,6 +418,19 @@ export default function StockOpnamePage() {
                             >
                               <td className="font-mono px-4 py-3 font-bold text-black dark:text-white">
                                 {item.id_report}
+                              </td>
+                              <td className="px-4 py-3 text-center">
+                                <span
+                                  className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                                    item.branch === "TBN"
+                                      ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+                                      : item.branch === "ALL"
+                                        ? "bg-primary/15 text-primary"
+                                        : "bg-slate-100 text-slate-700 dark:bg-meta-4 dark:text-white"
+                                  }`}
+                                >
+                                  {item.branch === "ALL" ? "SEMUA" : item.branch || "DPS"}
+                                </span>
                               </td>
                               <td className="px-4 py-3 font-medium text-black dark:text-white">
                                 {shortDate(item.start_date)} s/d{" "}
@@ -492,12 +510,28 @@ export default function StockOpnamePage() {
               label="Generate Laporan"
               loadingLabel="Generating..."
               loading={ongenerate}
-              disabled={!startDate || !endDate}
+              disabled={!startDate || !endDate || !branch}
               onClick={create_new}
             />
           }
         >
           <div className="space-y-4">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
+                Branch <span className="text-danger">*</span>
+              </label>
+              <select
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                className="w-full rounded-lg border border-stroke bg-white px-3 py-2 text-xs text-black outline-none transition focus:border-primary dark:border-strokedark dark:bg-boxdark dark:text-white"
+              >
+                <option value="">-- Pilih Branch --</option>
+                <option value="DPS">DPS</option>
+                <option value="TBN">TBN</option>
+                <option value="ALL">Semua Branch</option>
+              </select>
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <FormInput
                 label="Tanggal Mulai"

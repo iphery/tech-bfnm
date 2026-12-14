@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import { resolveLocalTimestamp } from '@/utils/dateformat';
+import { ensurePartsSchema, ensureStockOpnameSchema } from '@/lib/partsSchema';
 
 export async function POST(request) {
   try {
+    await ensurePartsSchema(pool);
+    await ensureStockOpnameSchema(pool);
     const body = await request.json();
-    const { start: start_date, end: end_date, uid: created_by, clientTime } = body;
+    const { start: start_date, end: end_date, branch = '', uid: created_by, clientTime } = body;
 
     if (!start_date || !end_date) {
       return NextResponse.json(
@@ -25,8 +28,20 @@ export async function POST(request) {
       activeStatusFilter = 'aktif';
     }
 
-    const whereClause =
-      activeStatusFilter === 'all' ? '' : "WHERE p.status = 'Aktif'";
+    const conditions = [];
+    const queryParams = [start_date, start_date, end_date, start_date, end_date];
+
+    if (activeStatusFilter !== 'all') {
+      conditions.push("p.status = 'Aktif'");
+    }
+
+    const trimmedBranch = String(branch || '').trim().toUpperCase();
+    if (trimmedBranch === 'DPS' || trimmedBranch === 'TBN') {
+      conditions.push('p.branch = ?');
+      queryParams.push(trimmedBranch);
+    }
+
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     // Bulk Query: Fetch parts and stock balance in a single optimized query
     const [rows] = await pool.query(
@@ -38,6 +53,7 @@ export async function POST(request) {
         p.location,
         p.unit,
         p.remark,
+        p.branch,
         COALESCE(p.initial_stock, 0) as init_stock,
         COALESCE(ss_before.before_qty, 0) as before_qty,
         COALESCE(ss_in.in_qty, 0) as in_qty,
@@ -64,7 +80,7 @@ export async function POST(request) {
       ${whereClause}
       ORDER BY p.description ASC
     `,
-      [start_date, start_date, end_date, start_date, end_date]
+      queryParams
     );
 
     const result = rows.map((r) => {
@@ -87,6 +103,7 @@ export async function POST(request) {
         location: r.location || '',
         unit: r.unit || '',
         remark: r.remark || '',
+        branch: r.branch || 'DPS',
         id_part: r.id_part,
         diff: diff,
         checked_id: '',
@@ -96,13 +113,16 @@ export async function POST(request) {
     const created_at = resolveLocalTimestamp(clientTime);
     const id_report = `OP${created_at.replace(/[-: ]/g, '')}`;
 
+    const opnameBranch = trimmedBranch === 'DPS' || trimmedBranch === 'TBN' ? trimmedBranch : 'ALL';
+
     await pool.query(
-      `INSERT INTO stock_opname (id_report, start_date, end_date, result, created_by, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO stock_opname (id_report, start_date, end_date, branch, result, created_by, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         id_report,
         start_date,
         end_date,
+        opnameBranch,
         JSON.stringify(result),
         created_by || '',
         created_at,

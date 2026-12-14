@@ -476,6 +476,7 @@ export default function DetailPart({ params }) {
   const [editVendorCode, setEditVendorCode] = useState("");
   const [editUnit, setEditUnit] = useState("pcs");
   const [editLocation, setEditLocation] = useState("");
+  const [editBranch, setEditBranch] = useState("DPS");
   const [editRemark, setEditRemark] = useState("");
   const [editStatus, setEditStatus] = useState("Aktif");
   const [editIsImport, setEditIsImport] = useState(0);
@@ -575,6 +576,7 @@ export default function DetailPart({ params }) {
     setEditVendorCode(detailData.vendor_code || "");
     setEditUnit(detailData.unit || "pcs");
     setEditLocation(detailData.location || "");
+    setEditBranch(detailData.branch || "DPS");
     setEditRemark(detailData.remark || "");
     setEditStatus(detailData.status || "Aktif");
     setEditIsImport(Number(detailData.is_import || 0));
@@ -633,6 +635,7 @@ export default function DetailPart({ params }) {
         vendor_code: editVendorCode,
         unit: editUnit,
         location: editLocation,
+        branch: editBranch,
         remark: editRemark,
         status: editStatus,
         is_import: editIsImport,
@@ -1004,6 +1007,10 @@ export default function DetailPart({ params }) {
                         {availableStock} {detailData["unit"] || "pcs"}
                       </strong>{" "}
                       &bull; {isImport ? "Barang Import" : "Barang Lokal"}{" "}
+                      &bull; Branch:{" "}
+                      <span className="font-mono font-semibold text-black dark:text-white">
+                        {detailData["branch"] || "DPS"}
+                      </span>{" "}
                       &bull; {detailData["status"] || "Aktif"}
                     </p>
                   </div>
@@ -1100,6 +1107,15 @@ export default function DetailPart({ params }) {
                             {isImport
                               ? "Barang Import (Luar Negeri)"
                               : "Barang Lokal"}
+                          </span>
+                        </div>
+
+                        <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+                          <span className="block text-[10px] text-body dark:text-bodydark">
+                            Branch
+                          </span>
+                          <span className="font-mono font-semibold text-black dark:text-white">
+                            {detailData["branch"] || "DPS"}
                           </span>
                         </div>
 
@@ -1623,14 +1639,30 @@ export default function DetailPart({ params }) {
               />
             </div>
 
-            {/* Location */}
-            <FormInput
-              label="Lokasi Rak / Gudang"
-              type="text"
-              placeholder="Contoh: Rak A-02..."
-              value={editLocation}
-              onChange={(val) => setEditLocation(val)}
-            />
+            {/* Location & Branch */}
+            <div className="grid grid-cols-2 gap-3">
+              <FormInput
+                label="Lokasi Rak / Gudang"
+                type="text"
+                placeholder="Contoh: Rak A-02..."
+                value={editLocation}
+                onChange={(val) => setEditLocation(val)}
+              />
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-black dark:text-white">
+                  Branch
+                </label>
+                <select
+                  value={editBranch}
+                  onChange={(e) => setEditBranch(e.target.value)}
+                  className="w-full rounded-lg border border-stroke bg-white px-3 py-2 text-xs text-black outline-none transition focus:border-primary dark:border-strokedark dark:bg-boxdark dark:text-white"
+                >
+                  <option value="DPS">DPS</option>
+                  <option value="TBN">TBN</option>
+                </select>
+              </div>
+            </div>
 
             {/* Remark */}
             <FormInput

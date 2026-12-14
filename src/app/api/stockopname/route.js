@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { ensureStockOpnameSchema } from '@/lib/partsSchema';
 
 async function handleStockOpname(request) {
   try {
+    await ensureStockOpnameSchema(pool);
     let body = {};
     if (request.method === 'POST') {
       try {
