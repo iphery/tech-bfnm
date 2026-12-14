@@ -88,6 +88,19 @@ export default function ListPart() {
   const [onloadNew, setOnloadNew] = useState(false);
   const [userLevel, setUserLevel] = useState("");
 
+  const syncUrlParams = (qVal, pageVal, branchVal) => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    if (qVal && qVal.trim()) params.set("q", qVal.trim());
+    if ((qVal && qVal.trim()) || (branchVal && branchVal !== "ALL") || pageVal > 1) {
+      params.set("page", String(pageVal || 1));
+    }
+    if (branchVal && branchVal !== "ALL") params.set("branch", branchVal);
+    const qs = params.toString();
+    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, "", nextUrl);
+  };
+
   // True Server-Side Fetch
   const fetch_data = async (
     targetPage = 1,
@@ -96,6 +109,9 @@ export default function ListPart() {
     targetPerPage = pageSize,
     targetBranch = branchFilter,
   ) => {
+    if (!isAppend) {
+      syncUrlParams(searchKeyword, targetPage, targetBranch);
+    }
     if (isAppend) {
       setLoadingMore(true);
     } else {
@@ -145,17 +161,36 @@ export default function ListPart() {
         console.error(err);
       }
     }
-    fetch_data(1, "", false);
+
+    let initQ = "";
+    let initPage = 1;
+    let initBranch = "ALL";
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      initQ = params.get("q") || "";
+      initPage = Math.max(1, parseInt(params.get("page"), 10) || 1);
+      const b = (params.get("branch") || "").toUpperCase();
+      if (b === "DPS" || b === "TBN") initBranch = b;
+    }
+
+    setKeyword(initQ);
+    setBranchFilter(initBranch);
+    setDesktopPage(initPage);
+    setPage(initPage);
+    fetch_data(initPage, initQ, false, pageSize, initBranch);
     setIsClient(true);
   }, []);
 
-  // Handle Search with debounce
+  // Handle Search (submit on Enter)
   const handleSearchChange = (val) => {
     setKeyword(val);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      fetch_data(1, val, false, pageSize, branchFilter);
-    }, 400);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      fetch_data(1, keyword, false, pageSize, branchFilter);
+    }
   };
 
   const handleBranchChange = (nextBranch) => {
@@ -262,7 +297,8 @@ export default function ListPart() {
                 value={keyword}
                 type="text"
                 onChange={handleSearchChange}
-                placeholder="Cari suku cadang, part no, lokasi..."
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Cari suku cadang, lalu tekan Enter..."
                 icon={<HiOutlineSearch />}
               />
             </div>
@@ -411,7 +447,8 @@ export default function ListPart() {
                           value={keyword}
                           type="text"
                           onChange={handleSearchChange}
-                          placeholder="Cari deskripsi, kode part, lokasi..."
+                          onKeyDown={handleSearchKeyDown}
+                          placeholder="Cari deskripsi, kode part, lalu tekan Enter..."
                           icon={<HiOutlineSearch />}
                         />
                       </div>

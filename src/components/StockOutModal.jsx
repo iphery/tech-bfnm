@@ -339,7 +339,7 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
                 </label>
                 <div className="bg-gray-50 truncate rounded-xl border border-stroke px-3.5 py-2.5 text-xs font-medium text-black dark:border-strokedark dark:bg-meta-4/20 dark:text-white">
                   {dataAsset.id_asset
-                    ? `${dataAsset.id_asset} - ${dataAsset.description}`
+                    ? `${dataAsset.id_asset} - ${dataAsset.description}${dataAsset.user || dataAsset.User ? ` (${dataAsset.user || dataAsset.User})` : ""}`
                     : "Aset tidak terikat"}
                 </div>
               </div>
@@ -359,9 +359,9 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
                       description: item.description,
                       manufacture: item.manufacture,
                       model: item.model,
-                      no: "",
-                      type: "",
-                      user: "",
+                      no: item.no || "",
+                      type: item.type || "",
+                      user: item.user || item.User || "",
                     });
                     setKeywordAsset("");
                   }}
@@ -373,9 +373,9 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
                       <span className="font-semibold text-black group-hover:text-primary dark:text-white">
                         {item.description}
                       </span>
-                      {item.manufacture && (
+                      {(item.manufacture || item.user || item.User) && (
                         <span className="block text-[10px] text-body dark:text-bodydark">
-                          {item.manufacture}
+                          {[item.manufacture, (item.user || item.User) ? `Operator: ${item.user || item.User}` : ""].filter(Boolean).join(" • ")}
                         </span>
                       )}
                     </div>
@@ -385,6 +385,7 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
                   <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-success">
                     <span className="truncate">
                       Terpilih: {dataAsset.id_asset} - {dataAsset.description}
+                      {(dataAsset.user || dataAsset.User) ? ` (${dataAsset.user || dataAsset.User})` : ""}
                     </span>
                     <button
                       type="button"

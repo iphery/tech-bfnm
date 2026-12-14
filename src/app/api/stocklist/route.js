@@ -136,7 +136,7 @@ async function handleStockList(request) {
       }));
 
       const [pendingResult] = await pool.query(`
-        SELECT Request.ID_Request, Request.ID_Asset, Assets.Description, Assets.Manufacture, Assets.Model, Assets.No
+        SELECT Request.ID_Request, Request.ID_Asset, Assets.Description, Assets.Manufacture, Assets.Model, Assets.No, Assets.User
         FROM Request
         LEFT JOIN Assets ON Assets.ID_Asset = Request.ID_Asset
         WHERE Request.Step >= 3 AND Request.Step <= 4
