@@ -34,7 +34,7 @@ export const CommonInput = ({
         }}
         onKeyDown={onKeyChange}
         onChange={onChg}
-        className={`w-full rounded-sm border-[1.5px] bg-white  px-2 py-1 outline-none transition ${
+        className={`w-full rounded-lg border-[1.5px] bg-white px-2 py-1 outline-none transition ${
           error ? "border-red" : "border-stroke"
         } bg-transparent text-black focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:text-white dark:focus:border-primary`}
       />
@@ -81,7 +81,7 @@ export const CommonInputFile = ({
 
           onInputChange(value);
         }}
-        className={`w-full rounded-sm border-[1.5px] bg-white  px-2 py-1 outline-none transition ${
+        className={`w-full rounded-lg border-[1.5px] bg-white px-2 py-1 outline-none transition ${
           error ? "border-red" : "border-stroke"
         } bg-transparent text-black focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:text-white dark:focus:border-primary`}
       />
@@ -121,7 +121,7 @@ export const CommonInputIcon = ({
           onInputChange(value);
         }}
         onKeyDown={onKeyChange}
-        className={`w-full rounded-sm border-[1.5px] bg-white  px-2 py-1 outline-none transition ${
+        className={`w-full rounded-lg border-[1.5px] bg-white px-2 py-1 outline-none transition ${
           error ? "border-red" : "border-stroke"
         } bg-transparent text-black focus:border-primary active:border-primary disabled:cursor-default disabled:bg-whiter dark:border-form-strokedark dark:bg-form-input dark:text-white dark:focus:border-primary`}
       />

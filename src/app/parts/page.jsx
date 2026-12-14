@@ -54,6 +54,7 @@ export default function ListPart() {
   const [modalSimulation, setModalSimulation] = useState(false);
   const [simulationItems, setSimulationItems] = useState([]);
   const [keyword, setKeyword] = useState("");
+  const [branchFilter, setBranchFilter] = useState("ALL");
 
   // Server-side pagination
   const [page, setPage] = useState(1);
@@ -72,6 +73,7 @@ export default function ListPart() {
     unit: "",
     location: "",
     remark: "",
+    branch: "",
   });
 
   const [inputNewDataError, setInputNewDataError] = useState({
@@ -80,6 +82,7 @@ export default function ListPart() {
     unitError: false,
     locationError: false,
     remarkError: false,
+    branchError: false,
   });
 
   const [onloadNew, setOnloadNew] = useState(false);
@@ -91,6 +94,7 @@ export default function ListPart() {
     searchKeyword = keyword,
     isAppend = false,
     targetPerPage = pageSize,
+    targetBranch = branchFilter,
   ) => {
     if (isAppend) {
       setLoadingMore(true);
@@ -104,6 +108,7 @@ export default function ListPart() {
         per_page: targetPerPage,
         search: searchKeyword,
         paginate: true,
+        branch: targetBranch === "ALL" ? "" : targetBranch,
       });
 
       if (response.status === 200) {
@@ -149,8 +154,13 @@ export default function ListPart() {
     setKeyword(val);
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
     searchTimeoutRef.current = setTimeout(() => {
-      fetch_data(1, val, false);
+      fetch_data(1, val, false, pageSize, branchFilter);
     }, 400);
+  };
+
+  const handleBranchChange = (nextBranch) => {
+    setBranchFilter(nextBranch);
+    fetch_data(1, keyword, false, pageSize, nextBranch);
   };
 
   // Infinite Scroll Observer for Mobile
@@ -158,10 +168,10 @@ export default function ListPart() {
     (entries) => {
       const [target] = entries;
       if (target.isIntersecting && hasMore && !loading && !loadingMore) {
-        fetch_data(page + 1, keyword, true);
+        fetch_data(page + 1, keyword, true, pageSize, branchFilter);
       }
     },
-    [hasMore, loading, loadingMore, page, keyword],
+    [hasMore, loading, loadingMore, page, keyword, pageSize, branchFilter],
   );
 
   useEffect(() => {
@@ -346,9 +356,12 @@ export default function ListPart() {
                       </div>
 
                       <div className="flex items-center justify-between border-t border-stroke/60 pt-2 text-[11px] text-body dark:border-strokedark/60 dark:text-bodydark">
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <HiOutlineLocationMarker className="text-xs text-primary" />
                           <span>{item["location"] || "Lokasi -"}</span>
+                          <span className="rounded bg-slate-100 px-1.5 py-0.2 font-mono text-[10px] font-bold text-black dark:bg-meta-4 dark:text-white">
+                            {item["branch"] || "DPS"}
+                          </span>
                         </div>
                         {item["remark"] && (
                           <span className="max-w-[150px] truncate italic opacity-80">
@@ -390,16 +403,28 @@ export default function ListPart() {
               {/* Data Table Card */}
               <PageCardLimited>
                 <div className="space-y-4">
-                  {/* Search Bar & Option Menu */}
+                  {/* Search Bar, Branch Filter & Option Menu */}
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stroke pb-4 dark:border-strokedark">
-                    <div className="w-full sm:w-80">
-                      <FormInput
-                        value={keyword}
-                        type="text"
-                        onChange={handleSearchChange}
-                        placeholder="Cari deskripsi, kode part, lokasi..."
-                        icon={<HiOutlineSearch />}
-                      />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="w-full sm:w-80">
+                        <FormInput
+                          value={keyword}
+                          type="text"
+                          onChange={handleSearchChange}
+                          placeholder="Cari deskripsi, kode part, lokasi..."
+                          icon={<HiOutlineSearch />}
+                        />
+                      </div>
+
+                      <select
+                        value={branchFilter}
+                        onChange={(e) => handleBranchChange(e.target.value)}
+                        className="rounded-lg border border-stroke bg-white px-3 py-2 text-xs font-semibold text-black outline-none transition focus:border-primary dark:border-strokedark dark:bg-boxdark dark:text-white"
+                      >
+                        <option value="ALL">Semua Branch</option>
+                        <option value="DPS">DPS</option>
+                        <option value="TBN">TBN</option>
+                      </select>
                     </div>
 
                     {parseInt(userLevel) <= 2 && (
@@ -453,6 +478,9 @@ export default function ListPart() {
                             Lokasi Simpan
                           </th>
                           <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
+                            Branch
+                          </th>
+                          <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
                             Aksi
                           </th>
                         </tr>
@@ -460,14 +488,14 @@ export default function ListPart() {
                       <tbody className="divide-y divide-stroke dark:divide-strokedark">
                         {loading && displayedParts.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="p-0">
-                              <TableSkeleton rows={8} cols={7} />
+                            <td colSpan={8} className="p-0">
+                              <TableSkeleton rows={8} cols={8} />
                             </td>
                           </tr>
                         ) : displayedParts.length === 0 ? (
                           <tr>
                             <td
-                              colSpan={7}
+                              colSpan={8}
                               className="py-8 text-center text-body dark:text-bodydark"
                             >
                               Tidak ada suku cadang yang sesuai kriteria
@@ -514,6 +542,17 @@ export default function ListPart() {
                                   {item["location"] || "-"}
                                 </td>
                                 <td className="px-4 py-3 text-center">
+                                  <span
+                                    className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold ${
+                                      (item["branch"] || "DPS") === "TBN"
+                                        ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
+                                        : "bg-slate-100 text-slate-700 dark:bg-meta-4 dark:text-white"
+                                    }`}
+                                  >
+                                    {item["branch"] || "DPS"}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 text-center">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -539,11 +578,11 @@ export default function ListPart() {
                     totalItems={totalCount}
                     itemsPerPage={pageSize}
                     onPageChange={(newPage) =>
-                      fetch_data(newPage, keyword, false, pageSize)
+                      fetch_data(newPage, keyword, false, pageSize, branchFilter)
                     }
                     onItemsPerPageChange={(newSize) => {
                       setPageSize(newSize);
-                      fetch_data(1, keyword, false, newSize);
+                      fetch_data(1, keyword, false, newSize, branchFilter);
                     }}
                     pageSizeOptions={[10, 15, 25, 50]}
                     itemLabel="item"
@@ -596,7 +635,86 @@ export default function ListPart() {
               master sistem inventaris.
             </p>
 
-            <div className="space-y-3.5">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (onloadNew) return;
+                const errState = {
+                  descriptionError: !inputNewData.description.trim(),
+                  codeError: !inputNewData.vendor_code.trim(),
+                  unitError: !inputNewData.unit.trim(),
+                  locationError: !inputNewData.location.trim(),
+                  remarkError: !inputNewData.remark.trim(),
+                  branchError: !inputNewData.branch,
+                };
+                if (Object.values(errState).some(Boolean)) {
+                  setInputNewDataError(errState);
+                  return;
+                }
+
+                setOnloadNew(true);
+                try {
+                  const res = await axios.post("/api/newpart", {
+                    data: inputNewData,
+                  });
+                  if (res.status === 200) {
+                    NotifySuccess(
+                      res.data.response || "Part berhasil ditambahkan",
+                    );
+                    setModalNewPart(false);
+                    setInputNewData({
+                      description: "",
+                      vendor_code: "",
+                      unit: "",
+                      location: "",
+                      remark: "",
+                      branch: "",
+                    });
+                    fetch_data();
+                  }
+                } catch (err) {
+                  NotifyError("Gagal menyimpan part baru");
+                } finally {
+                  setOnloadNew(false);
+                }
+              }}
+              className="space-y-3.5"
+            >
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
+                  Branch <span className="text-danger">*</span>
+                </label>
+                <select
+                  value={inputNewData.branch}
+                  onChange={(e) => {
+                    setInputNewData((prev) => ({
+                      ...prev,
+                      branch: e.target.value,
+                    }));
+                    if (inputNewDataError.branchError) {
+                      setInputNewDataError((prev) => ({
+                        ...prev,
+                        branchError: false,
+                      }));
+                    }
+                  }}
+                  className={`w-full rounded-lg border bg-white px-3 py-2 text-xs text-black outline-none transition dark:bg-boxdark dark:text-white ${
+                    inputNewDataError.branchError
+                      ? "border-danger"
+                      : "border-stroke dark:border-strokedark"
+                  } focus:border-primary`}
+                >
+                  <option value="">-- Pilih Branch --</option>
+                  <option value="DPS">DPS</option>
+                  <option value="TBN">TBN</option>
+                </select>
+                {inputNewDataError.branchError && (
+                  <span className="mt-1 block text-[10px] text-danger">
+                    Branch wajib dipilih
+                  </span>
+                )}
+              </div>
+
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
                   Deskripsi / Nama Part <span className="text-danger">*</span>
@@ -640,7 +758,7 @@ export default function ListPart() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-[11px] font-semibold text-black dark:text-white">
                     Satuan Unit <span className="text-danger">*</span>
@@ -703,61 +821,32 @@ export default function ListPart() {
                   }
                 />
               </div>
-            </div>
 
-            <div className="flex items-center justify-end gap-2.5 border-t border-stroke/60 pt-3 dark:border-strokedark/60">
-              <button
-                type="button"
-                onClick={() => setModalNewPart(false)}
-                className="hover:bg-gray-100 rounded-xl border border-stroke px-4 py-2.5 text-xs font-semibold text-body transition dark:border-strokedark dark:text-bodydark dark:hover:bg-meta-4"
-              >
-                Batal
-              </button>
-              <CommonButtonFull
-                label="Simpan Part Baru"
-                onload={onloadNew}
-                disabled={onloadNew}
-                onClick={async () => {
-                  let hasErr = false;
-                  const errState = {
-                    descriptionError: !inputNewData.description.trim(),
-                    codeError: !inputNewData.vendor_code.trim(),
-                    unitError: !inputNewData.unit.trim(),
-                    locationError: !inputNewData.location.trim(),
-                    remarkError: !inputNewData.remark.trim(),
-                  };
-                  if (Object.values(errState).some(Boolean)) {
-                    setInputNewDataError(errState);
-                    return;
-                  }
-
-                  setOnloadNew(true);
-                  try {
-                    const res = await axios.post("/api/newpart", {
-                      data: inputNewData,
-                    });
-                    if (res.status === 200) {
-                      NotifySuccess(
-                        res.data.response || "Part berhasil ditambahkan",
-                      );
-                      setModalNewPart(false);
-                      setInputNewData({
-                        description: "",
-                        vendor_code: "",
-                        unit: "",
-                        location: "",
-                        remark: "",
-                      });
-                      fetch_data();
-                    }
-                  } catch (e) {
-                    NotifyError("Gagal menyimpan part baru");
-                  } finally {
-                    setOnloadNew(false);
-                  }
-                }}
-              />
-            </div>
+              <div className="flex items-center justify-end space-x-2 border-t border-stroke/60 pt-4 dark:border-strokedark/60">
+                <button
+                  type="button"
+                  disabled={onloadNew}
+                  onClick={() => setModalNewPart(false)}
+                  className="rounded-lg border border-stroke px-4 py-2 text-xs font-semibold text-black hover:bg-slate-100 disabled:opacity-50 dark:border-strokedark dark:text-white dark:hover:bg-boxdark-2"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={onloadNew}
+                  className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {onloadNew ? (
+                    <span className="inline-flex items-center space-x-1.5">
+                      <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-r-transparent"></span>
+                      <span>Menyimpan...</span>
+                    </span>
+                  ) : (
+                    "Simpan Part Baru"
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </CustomModal>
       </div>

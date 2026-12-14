@@ -1,16 +1,18 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
 import crypto from 'crypto';
+import { ensurePartsSchema } from '@/lib/partsSchema';
 
 export async function POST(request) {
   try {
+    await ensurePartsSchema(pool);
     const body = await request.json();
     const { data } = body;
     const id = crypto.randomBytes(16).toString('hex');
 
     await pool.query(
-      `INSERT INTO parts (id_part, description, vendor_code, unit, location, remark, status, initial_stock)
-       VALUES (?, ?, ?, ?, ?, ?, 'Aktif', 0)`,
+      `INSERT INTO parts (id_part, description, vendor_code, unit, location, remark, branch, status, initial_stock)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Aktif', 0)`,
       [
         id,
         data.description || '',
@@ -18,6 +20,7 @@ export async function POST(request) {
         data.unit || '',
         data.location || '',
         data.remark || '',
+        data.branch || 'DPS',
       ]
     );
 

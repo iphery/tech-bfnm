@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import pool from '@/lib/db';
+import { ensurePartsSchema } from '@/lib/partsSchema';
 
 async function handleStockList(request) {
   try {
+    await ensurePartsSchema(pool);
     let body = {};
     if (request.method === 'POST') {
       try {
@@ -17,10 +19,11 @@ async function handleStockList(request) {
         per_page: url.searchParams.get('per_page'),
         search: url.searchParams.get('search'),
         paginate: url.searchParams.get('paginate'),
+        branch: url.searchParams.get('branch'),
       };
     }
 
-    const { page, per_page = 15, search = '', paginate = false, status_filter } = body;
+    const { page, per_page = 15, search = '', paginate = false, status_filter, branch = '' } = body;
     const shouldPaginate = Boolean(paginate || page);
     const currentPage = Math.max(1, parseInt(page, 10) || 1);
     const limit = Math.max(1, parseInt(per_page, 10) || 15);
@@ -49,6 +52,13 @@ async function handleStockList(request) {
       const pattern = `%${trimmedSearch}%`;
       queryParams.push(pattern, pattern, pattern, pattern);
       countParams.push(pattern, pattern, pattern, pattern);
+    }
+
+    const trimmedBranch = String(branch || '').trim().toUpperCase();
+    if (trimmedBranch === 'DPS' || trimmedBranch === 'TBN') {
+      whereClause += " AND parts.branch = ?";
+      queryParams.push(trimmedBranch);
+      countParams.push(trimmedBranch);
     }
 
     let total = 0;
@@ -96,6 +106,7 @@ async function handleStockList(request) {
       vendor_code: list.vendor_code,
       location: list.location,
       remark: list.remark,
+      branch: list.branch || 'DPS',
       quantity: Number(list.available || 0),
     }));
 
