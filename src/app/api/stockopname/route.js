@@ -59,6 +59,7 @@ async function handleStockOpname(request) {
         stock_opname.id_report,
         stock_opname.start_date,
         stock_opname.end_date,
+        stock_opname.branch,
         stock_opname.created_by,
         stock_opname.created_at,
         User.Name

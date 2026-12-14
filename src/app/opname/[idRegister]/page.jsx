@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import { useMediaQuery } from "react-responsive";
 import UserAuth from "@/components/auth";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
-import { CommonInput } from "@/components/input";
-import { CommonButtonFull } from "@/components/button";
-import { PageCard } from "@/components/card";
-import { PageLoader } from "@/components/loader";
-import { CustomModal } from "@/components/modal";
+import { PageCardLimited } from "@/components/card";
+import { FormInput } from "@/components/FormInput";
+import Pagination from "@/components/Pagination";
+import OptionDropdown from "@/components/OptionDropdown";
+import CustomModal from "@/components/CustomModal";
+import SubmitButton from "@/components/SubmitButton";
+import { DetailSkeleton } from "@/components/loader";
 import { formatDateTime, getDateTime, shortDate } from "@/utils/dateformat";
 import { NotifySuccess, NotifyError } from "@/utils/notify";
-import { useProvider } from "@/app/appcontext";
 
 // Icons
 import {
@@ -21,11 +22,8 @@ import {
   HiOutlinePrinter,
   HiOutlinePencilSquare,
   HiOutlineCheckCircle,
-  HiOutlineCalendar,
-  HiOutlineUser,
 } from "react-icons/hi2";
 import { TiInputChecked } from "react-icons/ti";
-import { BsBoxSeam } from "react-icons/bs";
 
 export default function DetailOpname({ params }) {
   const router = useRouter();
@@ -40,18 +38,34 @@ export default function DetailOpname({ params }) {
   const [selectedPart, setSelectedPart] = useState("");
   const [inputActual, setInputActual] = useState("");
   const [savingActual, setSavingActual] = useState(false);
-  const { setOpnameIdRegister } = useProvider();
   const [onloadChecked, setOnloadChecked] = useState(false);
   const [printingDoc, setPrintingDoc] = useState(""); // "laporan" | "form" | ""
 
+  const [info, setInfo] = useState({
+    name: "",
+    id_report: "",
+    startDate: "",
+    endDate: "",
+    created: "",
+    branch: "DPS",
+  });
+
+  const [uid, setUid] = useState("");
+  const [userName, setUserName] = useState("");
+  const [keyword, setKeyword] = useState("");
+
+  // Pagination states
+  const [pageSize, setPageSize] = useState(25);
+  const [currentPage, setCurrentPage] = useState(1);
+
   const printDocument = (type) => {
+    if (printingDoc) return;
     setPrintingDoc(type);
     const url =
       type === "laporan"
         ? `/opname/${idRegister}/printout`
         : `/opname/${idRegister}/printform`;
 
-    // Pastikan listener message terpasang untuk mendengarkan saat data di dalam iframe sudah selesai dirender
     const handleMessage = (event) => {
       if (event.data && event.data.type === "DOC_READY_TO_PRINT") {
         window.removeEventListener("message", handleMessage);
@@ -71,12 +85,10 @@ export default function DetailOpname({ params }) {
 
     window.addEventListener("message", handleMessage);
 
-    // Ambil atau buat iframe untuk mencetak langsung
     let iframe = document.getElementById("directPrintFrame");
     if (!iframe) {
       iframe = document.createElement("iframe");
       iframe.id = "directPrintFrame";
-      // Gunakan style off-screen dengan ukuran nyata agar browser merender seluruh halaman dan CSS tabel
       iframe.style.position = "fixed";
       iframe.style.left = "-9999px";
       iframe.style.top = "0";
@@ -88,28 +100,11 @@ export default function DetailOpname({ params }) {
 
     iframe.src = url;
 
-    // Fallback timer jika postMessage terhalang
     setTimeout(() => {
       window.removeEventListener("message", handleMessage);
       setPrintingDoc("");
     }, 10000);
   };
-
-  const [info, setInfo] = useState({
-    name: "",
-    id_report: "",
-    startDate: "",
-    endDate: "",
-    created: "",
-  });
-
-  const [uid, setUid] = useState("");
-  const [userName, setUserName] = useState("");
-  const [keyword, setKeyword] = useState("");
-
-  // Pagination states (25 items per page to prevent heavy DOM rendering)
-  const pageSize = 25;
-  const [currentPage, setCurrentPage] = useState(1);
 
   const fetch_data = async () => {
     try {
@@ -121,7 +116,10 @@ export default function DetailOpname({ params }) {
         const item = response.data.response[0];
         let result = [];
         try {
-          result = typeof item.result === "string" ? JSON.parse(item.result) : item.result;
+          result =
+            typeof item.result === "string"
+              ? JSON.parse(item.result)
+              : item.result;
         } catch (e) {
           result = [];
         }
@@ -132,6 +130,7 @@ export default function DetailOpname({ params }) {
           startDate: item.start_date,
           endDate: item.end_date,
           created: item.created_at,
+          branch: item.branch || "DPS",
         });
 
         setOpnameData(result);
@@ -178,13 +177,13 @@ export default function DetailOpname({ params }) {
     setFilteredList(filtered);
   }, [opnameData, keyword]);
 
-  const totalPages = Math.ceil(filteredList.length / pageSize) || 1;
   const paginatedList = filteredList.slice(
     (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    currentPage * pageSize,
   );
 
   const checkAllItems = async () => {
+    if (onloadChecked) return;
     setOnloadChecked(true);
     try {
       const lists = [...opnameData];
@@ -216,7 +215,7 @@ export default function DetailOpname({ params }) {
   };
 
   const saveActualQuantity = async () => {
-    const act = parseInt(inputActual);
+    const act = parseInt(inputActual, 10);
     if (isNaN(act) || act < 0) {
       NotifyError("Masukkan angka stok fisik yang valid");
       return;
@@ -253,109 +252,129 @@ export default function DetailOpname({ params }) {
     }
   };
 
-  if (!isClient) return null;
+  const optionItems = [
+    {
+      label:
+        printingDoc === "laporan" ? "Menyiapkan Laporan..." : "Print Laporan",
+      icon: <HiOutlinePrinter className="text-primary" />,
+      onClick: () => printDocument("laporan"),
+    },
+    {
+      label: printingDoc === "form" ? "Menyiapkan Form..." : "Form Cetak",
+      icon: <HiOutlinePrinter className="text-body dark:text-bodydark" />,
+      onClick: () => printDocument("form"),
+    },
+  ];
 
-  const renderContent = (
-    <div className="space-y-4">
-      {/* Header Info Card */}
-      <div className="rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-stroke pb-3 dark:border-strokedark">
+  const branchLabel =
+    info.branch === "ALL" ? "Semua Branch" : info.branch || "DPS";
+
+  const renderInfoCard = () => (
+    <PageCardLimited>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between border-b border-stroke pb-3 dark:border-strokedark">
           <div>
-            <span className="font-mono text-xs font-bold text-primary block mb-1">
-              {info.id_report}
-            </span>
-            <h2 className="text-base font-bold text-black dark:text-white leading-tight">
-              Audit Stock Opname Gudang
+            <h2 className="text-base font-bold text-black dark:text-white">
+              Informasi Laporan Stock Opname
             </h2>
+            <p className="text-xs text-body dark:text-bodydark">
+              Rincian periode audit, pembuat laporan, dan progres verifikasi
+              stok fisik
+            </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={Boolean(printingDoc)}
-              onClick={() => printDocument("laporan")}
-              className="flex items-center gap-1.5 rounded-xl border border-stroke px-3 py-1.5 text-xs font-medium text-black hover:bg-gray-50 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/20 transition-colors disabled:opacity-50"
-            >
-              <HiOutlinePrinter className="text-sm" />
-              <span>{printingDoc === "laporan" ? "Menyiapkan..." : "Print Laporan"}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={Boolean(printingDoc)}
-              onClick={() => printDocument("form")}
-              className="flex items-center gap-1.5 rounded-xl border border-stroke px-3 py-1.5 text-xs font-medium text-black hover:bg-gray-50 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/20 transition-colors disabled:opacity-50"
-            >
-              <HiOutlinePrinter className="text-sm" />
-              <span>{printingDoc === "form" ? "Menyiapkan..." : "Form Cetak"}</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={onloadChecked}
-              onClick={checkAllItems}
-              className="flex items-center gap-1.5 rounded-xl bg-success px-3.5 py-1.5 text-xs font-semibold text-white shadow hover:bg-opacity-90 active:scale-[0.99] transition-all"
-            >
-              <TiInputChecked className="text-base" />
-              <span>{onloadChecked ? "Menyimpan..." : "Checked All (Sesuai Saldo)"}</span>
-            </button>
-          </div>
+          {!isSmallScreen && (
+            <OptionDropdown label="Option" items={optionItems} />
+          )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs pt-3">
-          <div className="rounded-xl bg-gray-50 p-2.5 dark:bg-meta-4/20">
-            <span className="block text-[10px] text-body dark:text-bodydark">Periode Audit</span>
+        <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
+          <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+            <span className="block text-[10px] text-body dark:text-bodydark">
+              Branch
+            </span>
+            <span className="font-mono font-bold text-black dark:text-white">
+              {branchLabel}
+            </span>
+          </div>
+
+          <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+            <span className="block text-[10px] text-body dark:text-bodydark">
+              Periode Audit
+            </span>
             <span className="font-semibold text-black dark:text-white">
               {shortDate(info.startDate)} s/d {shortDate(info.endDate)}
             </span>
           </div>
 
-          <div className="rounded-xl bg-gray-50 p-2.5 dark:bg-meta-4/20">
-            <span className="block text-[10px] text-body dark:text-bodydark">Auditor / Pembuat</span>
+          <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+            <span className="block text-[10px] text-body dark:text-bodydark">
+              Auditor / Pembuat
+            </span>
             <span className="font-semibold text-black dark:text-white">
               {info.name}
             </span>
           </div>
 
-          <div className="rounded-xl bg-gray-50 p-2.5 dark:bg-meta-4/20">
-            <span className="block text-[10px] text-body dark:text-bodydark">Waktu Pembuatan</span>
+          <div className="bg-gray-50 rounded-xl p-3 dark:bg-meta-4/20">
+            <span className="block text-[10px] text-body dark:text-bodydark">
+              Waktu Pembuatan
+            </span>
             <span className="font-semibold text-black dark:text-white">
               {formatDateTime(info.created)}
             </span>
           </div>
 
-          <div className="rounded-xl bg-gray-50 p-2.5 dark:bg-meta-4/20">
-            <span className="block text-[10px] text-body dark:text-bodydark">Progres Verifikasi</span>
+          <div className="bg-gray-50 col-span-2 rounded-xl p-3 dark:bg-meta-4/20 sm:col-span-1">
+            <span className="block text-[10px] text-body dark:text-bodydark">
+              Progres Verifikasi
+            </span>
             <span className="font-bold text-primary">
-              {opnameData.filter((i) => i.checked_by).length} / {opnameData.length} item
+              {opnameData.filter((i) => i.checked_by).length} /{" "}
+              {opnameData.length} item
             </span>
           </div>
         </div>
       </div>
+    </PageCardLimited>
+  );
 
-      {/* Part List & Actual Input */}
-      <div className="rounded-2xl border border-stroke bg-white p-4 shadow-sm dark:border-strokedark dark:bg-boxdark">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke pb-3 dark:border-strokedark">
-          <div className="w-full sm:w-80">
-            <CommonInput
-              input={keyword}
-              type="text"
-              onInputChange={(val) => setKeyword(val)}
-              placeholder="Cari part, vendor code, lokasi..."
+  const renderTableCard = () => (
+    <PageCardLimited>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke pb-4 dark:border-strokedark">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="w-full sm:w-80">
+              <FormInput
+                value={keyword}
+                type="text"
+                onChange={(val) => setKeyword(val)}
+                placeholder="Cari part, vendor code, lokasi..."
+                icon={<HiOutlineSearch />}
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={onloadChecked}
+              onClick={checkAllItems}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-success px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-opacity-90 disabled:opacity-50"
             >
-              <HiOutlineSearch className="text-body dark:text-bodydark" />
-            </CommonInput>
+              <TiInputChecked className="text-base" />
+              <span>{onloadChecked ? "Menyimpan..." : "Checked All"}</span>
+            </button>
           </div>
 
           <span className="text-xs text-body dark:text-bodydark">
-            Menampilkan {filteredList.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}-
-            {Math.min(currentPage * pageSize, filteredList.length)} dari {filteredList.length} item
+            Menampilkan{" "}
+            {filteredList.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}-
+            {Math.min(currentPage * pageSize, filteredList.length)} dari{" "}
+            {filteredList.length} item
           </span>
         </div>
 
-        {isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* Mobile Card Feed */
-          <div className="space-y-2.5 pt-3">
+          <div className="space-y-2.5">
             {paginatedList.map((item, index) => {
               const diff = Number(item.diff || 0);
               const isChecked = Boolean(item.checked_by);
@@ -363,15 +382,16 @@ export default function DetailOpname({ params }) {
               return (
                 <div
                   key={index}
-                  className="rounded-xl border border-stroke p-3 dark:border-strokedark bg-white dark:bg-boxdark text-xs space-y-2"
+                  className="space-y-2 rounded-xl border border-stroke bg-white p-3 text-xs dark:border-strokedark dark:bg-boxdark"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <span className="font-semibold text-black dark:text-white text-xs block truncate">
+                      <span className="block truncate text-xs font-semibold text-black dark:text-white">
                         {item.description}
                       </span>
                       <span className="font-mono text-[10px] text-body dark:text-bodydark">
-                        {item.vendor_code} • Lokasi: {item.location || "-"}
+                        {item.vendor_code || "-"} &bull; Lokasi:{" "}
+                        {item.location || "-"}
                       </span>
                     </div>
 
@@ -379,24 +399,30 @@ export default function DetailOpname({ params }) {
                       type="button"
                       onClick={() => {
                         setSelectedPart(item.id_part);
-                        setInputActual(item.actual !== undefined ? String(item.actual) : "");
+                        setInputActual(
+                          item.actual !== undefined ? String(item.actual) : "",
+                        );
                         setModalActual(true);
                       }}
-                      className="flex items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shrink-0"
+                      className="flex shrink-0 items-center gap-1 rounded-lg bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
                     >
                       <HiOutlinePencilSquare />
                       <span>Fisik: {item.actual}</span>
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-4 gap-1 text-center border-t border-stroke/60 pt-2 text-[10px] text-body dark:border-strokedark/60 dark:text-bodydark">
+                  <div className="grid grid-cols-4 gap-1 border-t border-stroke/60 pt-2 text-center text-[10px] text-body dark:border-strokedark/60 dark:text-bodydark">
                     <div>
                       <span className="block opacity-75">Saldo</span>
-                      <span className="font-bold text-black dark:text-white">{item.balance}</span>
+                      <span className="font-bold text-black dark:text-white">
+                        {item.balance}
+                      </span>
                     </div>
                     <div>
                       <span className="block opacity-75">Fisik</span>
-                      <span className="font-bold text-black dark:text-white">{item.actual}</span>
+                      <span className="font-bold text-black dark:text-white">
+                        {item.actual}
+                      </span>
                     </div>
                     <div>
                       <span className="block opacity-75">Selisih</span>
@@ -405,8 +431,8 @@ export default function DetailOpname({ params }) {
                           diff === 0
                             ? "text-success"
                             : diff > 0
-                            ? "text-primary"
-                            : "text-danger"
+                              ? "text-primary"
+                              : "text-danger"
                         }`}
                       >
                         {diff > 0 ? `+${diff}` : diff}
@@ -414,7 +440,9 @@ export default function DetailOpname({ params }) {
                     </div>
                     <div>
                       <span className="block opacity-75">Status</span>
-                      <span className={`font-semibold ${isChecked ? "text-success" : "text-warning"}`}>
+                      <span
+                        className={`font-semibold ${isChecked ? "text-success" : "text-warning"}`}
+                      >
                         {isChecked ? "Checked" : "Pending"}
                       </span>
                     </div>
@@ -425,265 +453,246 @@ export default function DetailOpname({ params }) {
           </div>
         ) : (
           /* Desktop Table View */
-          <div className="overflow-x-auto pt-3">
+          <div className="overflow-x-clip">
             <table className="w-full table-auto text-left text-xs">
-              <thead>
-                <tr className="border-b border-stroke bg-gray-50 text-body dark:border-strokedark dark:bg-meta-4/20 dark:text-bodydark">
-                  <th className="py-2.5 px-3 font-semibold">Deskripsi Suku Cadang</th>
-                  <th className="py-2.5 px-3 font-semibold">Part No</th>
-                  <th className="py-2.5 px-3 font-semibold text-center">Saldo Awal</th>
-                  <th className="py-2.5 px-3 font-semibold text-center text-success">Masuk (+)</th>
-                  <th className="py-2.5 px-3 font-semibold text-center text-warning">Keluar (-)</th>
-                  <th className="py-2.5 px-3 font-semibold text-center text-primary">Saldo Sistem</th>
-                  <th className="py-2.5 px-3 font-semibold text-center">Fisik Aktual</th>
-                  <th className="py-2.5 px-3 font-semibold text-center">Selisih</th>
-                  <th className="py-2.5 px-3 font-semibold text-center">Auditor</th>
+              <thead className="shadow-xs sticky top-[70px] z-20 bg-slate-100 dark:bg-boxdark-2">
+                <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
+                  <th className="bg-slate-100 px-3 py-3 font-semibold dark:bg-boxdark-2">
+                    Deskripsi Suku Cadang
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 font-semibold dark:bg-boxdark-2">
+                    Part No
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold dark:bg-boxdark-2">
+                    Saldo Awal
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold text-success dark:bg-boxdark-2">
+                    Masuk (+)
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold text-warning dark:bg-boxdark-2">
+                    Keluar (-)
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold text-primary dark:bg-boxdark-2">
+                    Saldo Sistem
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold dark:bg-boxdark-2">
+                    Fisik Aktual
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold dark:bg-boxdark-2">
+                    Selisih
+                  </th>
+                  <th className="bg-slate-100 px-3 py-3 text-center font-semibold dark:bg-boxdark-2">
+                    Auditor
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stroke dark:divide-strokedark">
-                {paginatedList.map((item, index) => {
-                  const diff = Number(item.diff || 0);
-                  const isChecked = Boolean(item.checked_by);
-
-                  return (
-                    <tr
-                      key={index}
-                      className="hover:bg-gray-50 dark:hover:bg-meta-4/10 transition-colors"
+                {paginatedList.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={9}
+                      className="py-8 text-center text-body dark:text-bodydark"
                     >
-                      <td className="py-2 px-3 font-semibold text-black dark:text-white">
-                        {item.description}
-                      </td>
-                      <td className="py-2 px-3 font-mono text-body dark:text-bodydark">
-                        {item.vendor_code || "-"}
-                      </td>
-                      <td className="py-2 px-3 text-center text-body dark:text-bodydark">
-                        {item.initial}
-                      </td>
-                      <td className="py-2 px-3 text-center text-success font-semibold">
-                        {item.in > 0 ? `+${item.in}` : "-"}
-                      </td>
-                      <td className="py-2 px-3 text-center text-warning font-semibold">
-                        {item.out > 0 ? `-${item.out}` : "-"}
-                      </td>
-                      <td className="py-2 px-3 text-center font-mono font-bold text-primary">
-                        {item.balance}
-                      </td>
-                      <td className="py-2 px-3 text-center">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedPart(item.id_part);
-                            setInputActual(item.actual !== undefined ? String(item.actual) : "");
-                            setModalActual(true);
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-stroke px-2 py-0.5 font-bold hover:border-primary hover:text-primary transition-colors dark:border-strokedark"
-                        >
-                          <span>{item.actual}</span>
-                          <HiOutlinePencilSquare className="text-xs text-primary" />
-                        </button>
-                      </td>
-                      <td className="py-2 px-3 text-center font-bold">
-                        <span
-                          className={`${
-                            diff === 0
-                              ? "text-success"
-                              : diff > 0
-                              ? "text-primary"
-                              : "text-danger"
-                          }`}
-                        >
-                          {diff > 0 ? `+${diff}` : diff}
-                        </span>
-                      </td>
-                      <td className="py-2 px-3 text-center text-[11px] text-body dark:text-bodydark">
-                        {item.checked_by ? (
-                          <span className="inline-flex items-center gap-1 text-success">
-                            <HiOutlineCheckCircle />
-                            <span>{item.checked_by}</span>
+                      Tidak ada item stock opname yang sesuai pencarian.
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedList.map((item, index) => {
+                    const diff = Number(item.diff || 0);
+
+                    return (
+                      <tr
+                        key={index}
+                        className="hover:bg-gray-50 transition-colors dark:hover:bg-meta-4/10"
+                      >
+                        <td className="px-3 py-2.5 font-semibold text-black dark:text-white">
+                          {item.description}
+                        </td>
+                        <td className="font-mono px-3 py-2.5 text-body dark:text-bodydark">
+                          {item.vendor_code || "-"}
+                        </td>
+                        <td className="px-3 py-2.5 text-center text-body dark:text-bodydark">
+                          {item.initial}
+                        </td>
+                        <td className="px-3 py-2.5 text-center font-semibold text-success">
+                          {item.in > 0 ? `+${item.in}` : "-"}
+                        </td>
+                        <td className="px-3 py-2.5 text-center font-semibold text-warning">
+                          {item.out > 0 ? `-${item.out}` : "-"}
+                        </td>
+                        <td className="font-mono px-3 py-2.5 text-center font-bold text-primary">
+                          {item.balance}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedPart(item.id_part);
+                              setInputActual(
+                                item.actual !== undefined
+                                  ? String(item.actual)
+                                  : "",
+                              );
+                              setModalActual(true);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-stroke px-2 py-0.5 font-bold transition-colors hover:border-primary hover:text-primary dark:border-strokedark"
+                          >
+                            <span>{item.actual}</span>
+                            <HiOutlinePencilSquare className="text-xs text-primary" />
+                          </button>
+                        </td>
+                        <td className="px-3 py-2.5 text-center font-bold">
+                          <span
+                            className={`${
+                              diff === 0
+                                ? "text-success"
+                                : diff > 0
+                                  ? "text-primary"
+                                  : "text-danger"
+                            }`}
+                          >
+                            {diff > 0 ? `+${diff}` : diff}
                           </span>
-                        ) : (
-                          <span className="text-body opacity-50">-</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                        </td>
+                        <td className="px-3 py-2.5 text-center text-[11px] text-body dark:text-bodydark">
+                          {item.checked_by ? (
+                            <span className="inline-flex items-center gap-1 text-success">
+                              <HiOutlineCheckCircle />
+                              <span>{item.checked_by}</span>
+                            </span>
+                          ) : (
+                            <span className="text-body opacity-50">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
         )}
 
         {/* Pagination Controls */}
-        {totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stroke pt-3.5 dark:border-strokedark text-xs">
-            <span className="text-body dark:text-bodydark">
-              Halaman <span className="font-semibold text-black dark:text-white">{currentPage}</span> dari{" "}
-              <span className="font-semibold text-black dark:text-white">{totalPages}</span>
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage(1)}
-                className="rounded-lg border border-stroke px-2.5 py-1 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-              >
-                &laquo;
-              </button>
-              <button
-                type="button"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                className="rounded-lg border border-stroke px-3 py-1 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-              >
-                Sebelumnya
-              </button>
-
-              <div className="flex items-center gap-1 px-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((page) => {
-                    return (
-                      page === 1 ||
-                      page === totalPages ||
-                      Math.abs(page - currentPage) <= 1
-                    );
-                  })
-                  .map((page, idx, arr) => {
-                    const prev = arr[idx - 1];
-                    return (
-                      <React.Fragment key={page}>
-                        {prev && page - prev > 1 && (
-                          <span className="px-1 text-body opacity-50">...</span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setCurrentPage(page)}
-                          className={`min-w-[28px] h-7 rounded-lg text-xs font-semibold transition ${
-                            currentPage === page
-                              ? "bg-primary text-white"
-                              : "border border-stroke text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4"
-                          }`}
-                        >
-                          {page}
-                        </button>
-                      </React.Fragment>
-                    );
-                  })}
-              </div>
-
-              <button
-                type="button"
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                className="rounded-lg border border-stroke px-3 py-1 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-              >
-                Selanjutnya
-              </button>
-              <button
-                type="button"
-                disabled={currentPage >= totalPages}
-                onClick={() => setCurrentPage(totalPages)}
-                className="rounded-lg border border-stroke px-2.5 py-1 font-semibold text-black dark:border-strokedark dark:text-white hover:bg-gray-100 dark:hover:bg-meta-4 disabled:opacity-40 transition"
-              >
-                &raquo;
-              </button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalItems={filteredList.length}
+          itemsPerPage={pageSize}
+          onPageChange={setCurrentPage}
+          onItemsPerPageChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[10, 15, 25, 50]}
+          itemLabel="item"
+        />
       </div>
-
-      {/* Modal Input Actual Stock */}
-      <CustomModal
-        isVisible={modalActual}
-        isSmallWidth="sm"
-        onClose={() => setModalActual(false)}
-      >
-        <div className="space-y-4">
-          <div>
-            <h4 className="text-base font-bold text-black dark:text-white">
-              Hitungan Fisik Aktual Gudang
-            </h4>
-            <p className="text-xs text-body dark:text-bodydark">
-              Masukkan jumlah fisik hasil penghitungan di rak/lokasi penyimpanan.
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-black dark:text-white mb-1">
-              Jumlah Fisik (Actual Qty)
-            </label>
-            <CommonInput
-              type="number"
-              placeholder="0"
-              input={inputActual}
-              onInputChange={(val) => setInputActual(val)}
-              onKeyChange={(e) => {
-                if (e.key === "Enter") saveActualQuantity();
-              }}
-            />
-          </div>
-
-          <CommonButtonFull
-            label="Simpan Hasil Cek Fisik"
-            disabled={savingActual}
-            onload={savingActual}
-            onClick={saveActualQuantity}
-          />
-        </div>
-      </CustomModal>
-    </div>
+    </PageCardLimited>
   );
 
   return (
     <UserAuth>
       <div className="min-h-screen bg-whiten text-body dark:bg-boxdark-2 dark:text-bodydark">
-        {loader ? (
-          <PageLoader />
-        ) : isSmallScreen ? (
+        {isClient && isSmallScreen ? (
           /* Mobile View */
-          <div className="flex flex-col min-h-screen pb-16">
+          <div className="flex min-h-screen flex-col pb-16">
             <div className="sticky top-0 z-40 flex items-center justify-between border-b border-stroke/60 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-strokedark/60 dark:bg-boxdark/80">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-black hover:bg-gray-200 dark:bg-meta-4 dark:text-white"
-              >
-                <HiArrowLeft className="text-lg" />
-              </button>
-              <h1 className="text-sm font-bold text-black dark:text-white truncate max-w-[200px]">
-                Stock Opname #{idRegister}
-              </h1>
-              <div className="w-9" />
+              <div className="flex min-w-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="bg-gray-100 hover:bg-gray-200 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-black dark:bg-meta-4 dark:text-white"
+                >
+                  <HiArrowLeft className="text-lg" />
+                </button>
+                <div className="min-w-0">
+                  <h1 className="truncate text-sm font-bold text-black dark:text-white">
+                    Detail Opname
+                  </h1>
+                  <span className="font-mono block truncate text-[11px] text-primary">
+                    #{idRegister}
+                  </span>
+                </div>
+              </div>
+              <OptionDropdown label="Option" items={optionItems} />
             </div>
 
-            <div className="p-4">{renderContent}</div>
+            {loader ? (
+              <div className="p-4">
+                <DetailSkeleton />
+              </div>
+            ) : (
+              <div className="space-y-4 p-4">
+                {renderInfoCard()}
+                {renderTableCard()}
+              </div>
+            )}
           </div>
         ) : (
           /* Desktop View */
           <DefaultLayout>
-            <div className="mx-auto max-w-7xl space-y-6">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => router.back()}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-stroke bg-white text-black hover:bg-gray-50 dark:border-strokedark dark:bg-boxdark dark:text-white transition-all shadow-sm"
-                >
-                  <HiArrowLeft className="text-xl" />
-                </button>
-                <div>
-                  <h1 className="text-xl font-bold text-black dark:text-white">
-                    Audit Stock Opname Barang Gudang
-                  </h1>
-                  <p className="text-xs text-body dark:text-bodydark">
-                    Formulir entri hasil pencocokan fisik barang dan verifikasi saldo sistem
-                  </p>
+            {loader ? (
+              <DetailSkeleton />
+            ) : (
+              <div className="mx-auto max-w-7xl space-y-6">
+                {/* Header */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-xl font-bold text-black dark:text-white">
+                      Detail Stock Opname
+                    </h1>
+                    <p className="text-xs text-body dark:text-bodydark">
+                      ID Laporan:{" "}
+                      <span className="font-mono font-semibold text-primary">
+                        {info.id_report || idRegister}
+                      </span>{" "}
+                      &bull; Branch:{" "}
+                      <span className="font-mono font-semibold text-black dark:text-white">
+                        {branchLabel}
+                      </span>{" "}
+                      &bull; Periode: {shortDate(info.startDate)} s/d{" "}
+                      {shortDate(info.endDate)}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              {renderContent}
-            </div>
+                {renderInfoCard()}
+                {renderTableCard()}
+              </div>
+            )}
           </DefaultLayout>
         )}
+
+        {/* Modal Input Actual Stock */}
+        <CustomModal
+          isOpen={modalActual}
+          onClose={() => setModalActual(false)}
+          closeDisabled={savingActual}
+          icon={<HiOutlinePencilSquare className="text-xl text-primary" />}
+          title="Hitungan Fisik Aktual Gudang"
+          subtitle="Masukkan jumlah fisik hasil penghitungan di rak/lokasi penyimpanan"
+          maxWidth="max-w-sm"
+          footer={
+            <SubmitButton
+              label="Simpan Hasil Cek Fisik"
+              loadingLabel="Menyimpan..."
+              loading={savingActual}
+              onClick={saveActualQuantity}
+            />
+          }
+        >
+          <FormInput
+            label="Jumlah Fisik (Actual Qty)"
+            required
+            type="number"
+            placeholder="0"
+            value={inputActual}
+            onChange={(val) => setInputActual(val)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") saveActualQuantity();
+            }}
+          />
+        </CustomModal>
       </div>
     </UserAuth>
   );

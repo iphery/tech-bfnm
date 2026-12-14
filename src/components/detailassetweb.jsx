@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import Webcam from "react-webcam";
+import QRCode from "qrcode";
 import UserAuth from "./auth";
 import DefaultLayout from "./Layouts/DefaultLayout";
 import { PageCardLimited } from "@/components/card";
@@ -46,6 +47,8 @@ import {
   HiOutlineArrowPath,
   HiOutlineXMark,
   HiOutlineTrash,
+  HiOutlineQrCode,
+  HiOutlinePrinter,
 } from "react-icons/hi2";
 import { FaPlus, FaCheckSquare } from "react-icons/fa";
 import { MdCheckBox, MdCheckBoxOutlineBlank } from "react-icons/md";
@@ -106,6 +109,8 @@ export default function DetailAssetWeb({ idAsset }) {
 
   // Edit Asset States
   const [openEditAssetModalState, setOpenEditAssetModalState] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState("");
   const [savingAsset, setSavingAsset] = useState(false);
   const [editDesc, setEditDesc] = useState("");
   const [editManufacture, setEditManufacture] = useState("");
@@ -477,6 +482,54 @@ export default function DetailAssetWeb({ idAsset }) {
     historyPage * historyPageSize,
   );
 
+  const openQrModal = async () => {
+    const code = dataAsset.ID_Asset || idAsset;
+    if (!code) return;
+    try {
+      const url = await QRCode.toDataURL(String(code), {
+        width: 260,
+        margin: 2,
+      });
+      setQrDataUrl(url);
+      setQrModalOpen(true);
+    } catch (err) {
+      console.error("QR generate error:", err);
+      NotifyError("Gagal membuat QRCode");
+    }
+  };
+
+  const handlePrintQr = () => {
+    if (!qrDataUrl) return;
+    const code = dataAsset.ID_Asset || idAsset;
+    const desc = dataAsset.Description || "";
+    const printWin = window.open("", "_blank", "width=420,height=520");
+    if (!printWin) return;
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>QRCode ${code}</title>
+          <style>
+            body { font-family: sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+            .card { text-align: center; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; }
+            img { width: 220px; height: 220px; display: block; margin: 0 auto 10px; }
+            .code { font-family: monospace; font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+            .desc { font-size: 12px; color: #475569; max-width: 240px; margin: 0 auto; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <img src="${qrDataUrl}" alt="QR ${code}" />
+            <div class="code">${code}</div>
+            <div class="desc">${desc}</div>
+          </div>
+          <script>window.onload = function() { window.print(); window.close(); };</script>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+  };
+
   const optionItems = [
     {
       label: "Edit Data Aset",
@@ -484,9 +537,9 @@ export default function DetailAssetWeb({ idAsset }) {
       onClick: openEditAssetModal,
     },
     {
-      label: "Kembali ke Daftar Aset",
-      icon: <HiArrowLeft className="text-body dark:text-bodydark" />,
-      onClick: () => router.push("/asset"),
+      label: "Cetak QRCode",
+      icon: <HiOutlineQrCode className="text-body dark:text-bodydark" />,
+      onClick: openQrModal,
     },
   ];
 
@@ -504,7 +557,12 @@ export default function DetailAssetWeb({ idAsset }) {
                   Detail Aset
                 </h1>
                 <p className="text-xs text-body dark:text-bodydark">
-                  Kode: <span className="font-mono font-semibold text-primary">{dataAsset.ID_Asset}</span> &bull; Tipe: {dataAsset.Type || "-"} &bull; {dataAsset.Description || "-"}
+                  Kode:{" "}
+                  <span className="font-mono font-semibold text-primary">
+                    {dataAsset.ID_Asset}
+                  </span>{" "}
+                  &bull; Tipe: {dataAsset.Type || "-"} &bull;{" "}
+                  {dataAsset.Description || "-"}
                 </p>
               </div>
             </div>
@@ -676,7 +734,7 @@ export default function DetailAssetWeb({ idAsset }) {
                   <button
                     type="button"
                     onClick={() => setOpenEditAssetModalState(false)}
-                    className="rounded-xl border border-stroke px-4 py-2 text-xs font-medium text-black hover:bg-gray-100 dark:border-strokedark dark:text-white dark:hover:bg-meta-4/40 transition-colors"
+                    className="hover:bg-gray-100 rounded-xl border border-stroke px-4 py-2 text-xs font-medium text-black transition-colors dark:border-strokedark dark:text-white dark:hover:bg-meta-4/40"
                   >
                     Batal
                   </button>
@@ -927,6 +985,48 @@ export default function DetailAssetWeb({ idAsset }) {
               </div>
             </CustomModal>
 
+            {/* Modal Cetak QRCode Aset */}
+            <CustomModal
+              isOpen={qrModalOpen}
+              onClose={() => setQrModalOpen(false)}
+              icon={<HiOutlineQrCode className="text-xl text-primary" />}
+              title="Cetak QRCode Aset"
+              subtitle={dataAsset.Description || dataAsset.ID_Asset}
+              maxWidth="max-w-sm"
+              footer={
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrintQr}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-primary/90"
+                  >
+                    <HiOutlinePrinter className="text-sm" />
+                    <span>Cetak QRCode</span>
+                  </button>
+                </div>
+              }
+            >
+              <div className="flex flex-col items-center justify-center space-y-3 py-2 text-center">
+                {qrDataUrl && (
+                  <div className="shadow-xs rounded-2xl border border-stroke bg-white p-3 dark:border-strokedark">
+                    <img
+                      src={qrDataUrl}
+                      alt={`QRCode ${dataAsset.ID_Asset || idAsset}`}
+                      className="h-52 w-52 object-contain"
+                    />
+                  </div>
+                )}
+                <div>
+                  <div className="font-mono text-base font-bold text-black dark:text-white">
+                    {dataAsset.ID_Asset || idAsset}
+                  </div>
+                  <div className="text-xs text-body dark:text-bodydark">
+                    {dataAsset.Description || "-"}
+                  </div>
+                </div>
+              </div>
+            </CustomModal>
+
             {/* KHUSUS ASSET GENSET BFNMF0402: MENU & RIWAYAT PEMANASAN */}
             {dataAsset.ID_Asset === "BFNMF0402" && (
               <PageCardLimited>
@@ -992,15 +1092,23 @@ export default function DetailAssetWeb({ idAsset }) {
                 {/* Table */}
                 <div className="overflow-x-clip">
                   <table className="w-full table-auto text-left text-xs">
-                    <thead className="sticky top-[70px] z-20 bg-slate-100 shadow-xs dark:bg-boxdark-2">
+                    <thead className="shadow-xs sticky top-[70px] z-20 bg-slate-100 dark:bg-boxdark-2">
                       <tr className="border-b border-stroke text-body dark:border-strokedark dark:text-bodydark">
-                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">ID Request</th>
-                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Tanggal</th>
-                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Pemohon</th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                          ID Request
+                        </th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                          Tanggal
+                        </th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                          Pemohon
+                        </th>
                         <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
                           Kendala / Uraian
                         </th>
-                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">Tipe</th>
+                        <th className="bg-slate-100 px-4 py-3 font-semibold dark:bg-boxdark-2">
+                          Tipe
+                        </th>
                         <th className="bg-slate-100 px-4 py-3 text-center font-semibold dark:bg-boxdark-2">
                           Waktu Servis
                         </th>
@@ -1095,8 +1203,11 @@ export default function DetailAssetWeb({ idAsset }) {
                               </td>
                               <td className="px-4 py-3 text-center">
                                 <span
-                                  className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs"
-                                  style={{ backgroundColor: cardStatus.hexColor || "#3C50E0" }}
+                                  className="shadow-xs inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
+                                  style={{
+                                    backgroundColor:
+                                      cardStatus.hexColor || "#3C50E0",
+                                  }}
                                 >
                                   {cardStatus.status}
                                 </span>
@@ -1445,10 +1556,10 @@ export default function DetailAssetWeb({ idAsset }) {
                             key={index}
                             onClick={() =>
                               setSelectedPreviewImage(
-                                `${IMAGE_GALLERY}/${item.Image_Name}`
+                                `${IMAGE_GALLERY}/${item.Image_Name}`,
                               )
                             }
-                            className="group relative flex h-28 w-36 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-stroke bg-gray-100 shadow-xs transition-transform hover:scale-105 dark:border-strokedark dark:bg-meta-4/40"
+                            className="bg-gray-100 shadow-xs group relative flex h-28 w-36 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-stroke transition-transform hover:scale-105 dark:border-strokedark dark:bg-meta-4/40"
                           >
                             <img
                               src={`${IMAGE_GALLERY}/${item.Image_Name}`}
@@ -1458,7 +1569,8 @@ export default function DetailAssetWeb({ idAsset }) {
                                 e.currentTarget.onerror = null;
                                 e.currentTarget.style.display = "none";
                                 if (e.currentTarget.nextElementSibling) {
-                                  e.currentTarget.nextElementSibling.style.display = "flex";
+                                  e.currentTarget.nextElementSibling.style.display =
+                                    "flex";
                                 }
                               }}
                             />
@@ -1466,8 +1578,10 @@ export default function DetailAssetWeb({ idAsset }) {
                               style={{ display: "none" }}
                               className="flex h-full w-full flex-col items-center justify-center p-2 text-center text-body dark:text-bodydark"
                             >
-                              <HiOutlinePhoto className="text-2xl opacity-40 mb-1" />
-                              <span className="text-[10px] opacity-60">Tidak ditemukan</span>
+                              <HiOutlinePhoto className="mb-1 text-2xl opacity-40" />
+                              <span className="text-[10px] opacity-60">
+                                Tidak ditemukan
+                              </span>
                             </div>
                             <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20" />
 
@@ -1479,7 +1593,7 @@ export default function DetailAssetWeb({ idAsset }) {
                                   e.stopPropagation();
                                   handleDeleteCaseImage(item.Image_Name);
                                 }}
-                                className="absolute top-1.5 right-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-white shadow-md hover:bg-danger/80 active:scale-95"
+                                className="absolute right-1.5 top-1.5 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-danger text-white shadow-md hover:bg-danger/80 active:scale-95"
                                 title="Hapus foto ini"
                               >
                                 <HiOutlineTrash className="text-xs" />
@@ -1667,7 +1781,8 @@ export default function DetailAssetWeb({ idAsset }) {
                             const isWarehouseReady =
                               Number(part.available || 0) >=
                               Number(part.recommended_monthly_stock || 1);
-                            const rowNumber = (routinePage - 1) * routinePageSize + pIdx + 1;
+                            const rowNumber =
+                              (routinePage - 1) * routinePageSize + pIdx + 1;
                             return (
                               <tr
                                 key={part.id_part || pIdx}
@@ -2070,7 +2185,7 @@ export default function DetailAssetWeb({ idAsset }) {
             <button
               type="button"
               onClick={() => setSelectedPreviewImage(null)}
-              className="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-110 active:scale-95"
+              className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-transform hover:scale-110 active:scale-95"
             >
               <HiOutlineXMark className="text-xl" />
             </button>

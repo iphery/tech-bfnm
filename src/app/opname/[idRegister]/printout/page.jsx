@@ -11,6 +11,7 @@ export default function Page() {
   const [dataOpname, setDataOpname] = useState([]);
   const [startPeriod, setStartPeriod] = useState("");
   const [endPeriod, setEndPeriod] = useState("");
+  const [branch, setBranch] = useState("DPS");
   const [loading, setLoading] = useState(true);
 
   const fetch_data = async () => {
@@ -29,6 +30,7 @@ export default function Page() {
         setDataOpname(parsedList);
         setStartPeriod(array.start_date || "");
         setEndPeriod(array.end_date || "");
+        setBranch(array.branch || "DPS");
       }
     } catch (err) {
       console.error("Gagal memuat printout opname:", err);
@@ -68,8 +70,9 @@ export default function Page() {
                 </b>
                 <i className="text-sm font-normal text-gray-700">PT Balifoam Nusamegah</i>
               </div>
-              <div className="mt-1 text-sm font-medium text-black">
-                {`Periode : ${formatDateLocal(startPeriod)} ~ ${formatDateLocal(endPeriod)}`}
+              <div className="mt-1 flex items-center justify-between text-sm font-medium text-black">
+                <span>{`Periode : ${formatDateLocal(startPeriod)} ~ ${formatDateLocal(endPeriod)}`}</span>
+                <span>{`Branch : ${branch === "ALL" ? "Semua Branch" : branch}`}</span>
               </div>
             </th>
           </tr>
