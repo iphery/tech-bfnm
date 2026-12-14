@@ -6,11 +6,12 @@ import { useMediaQuery } from "react-responsive";
 import UserAuth from "@/components/auth";
 import DefaultLayout from "@/components/Layouts/DefaultLayout";
 import { PageCardLimited } from "@/components/card";
-import { FormInput } from "@/components/FormInput";
+import { FormInput, SearchDropdownInput } from "@/components/FormInput";
 import OptionDropdown from "@/components/OptionDropdown";
 import CustomModal from "@/components/CustomModal";
+import SubmitButton from "@/components/SubmitButton";
 import { DetailSkeleton } from "@/components/loader";
-import { formatDateLocal } from "@/utils/dateformat";
+import { formatDateLocal, getLocalTimestamp } from "@/utils/dateformat";
 import { NotifyError, NotifySuccess } from "@/utils/notify";
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
@@ -40,6 +41,7 @@ import {
   HiOutlineXMark,
   HiOutlineCamera,
   HiOutlineArrowPath,
+  HiOutlineArrowsRightLeft,
 } from "react-icons/hi2";
 import { BsBoxSeam, BsShieldCheck, BsExclamationCircle } from "react-icons/bs";
 
@@ -220,98 +222,100 @@ function AnalyticsDashboard({
       {(isImport ||
         analytics.is_import ||
         analytics.import_projection?.is_import) && (
-          <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-blue-50/70 p-4 shadow-sm dark:border-indigo-900/60 dark:bg-meta-4/20">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5 dark:border-indigo-900/40">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🚢</span>
-                <div>
-                  <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-950 dark:text-indigo-200">
-                    Proyeksi Kebutuhan Barang Import (Lead Time 3 & 6 Bulan)
-                  </h4>
-                  <p className="text-[11px] text-body dark:text-bodydark">
-                    Barang import memerlukan pemesanan buffer lebih panjang dari
-                    rata-rata bulanan (AMC: {analytics.amc} {unit}/bulan)
-                  </p>
-                </div>
+        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50/70 via-white to-blue-50/70 p-4 shadow-sm dark:border-indigo-900/60 dark:bg-meta-4/20">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5 dark:border-indigo-900/40">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">🚢</span>
+              <div>
+                <h4 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-950 dark:text-indigo-200">
+                  Proyeksi Kebutuhan Barang Import (Lead Time 3 & 6 Bulan)
+                </h4>
+                <p className="text-[11px] text-body dark:text-bodydark">
+                  Barang import memerlukan pemesanan buffer lebih panjang dari
+                  rata-rata bulanan (AMC: {analytics.amc} {unit}/bulan)
+                </p>
               </div>
-              <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                Barang Import
-              </span>
+            </div>
+            <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+              Barang Import
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+            {/* 3 Bulan Projection */}
+            <div className="shadow-xs rounded-xl border border-indigo-100 bg-white/90 p-3 dark:border-indigo-950 dark:bg-boxdark">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="font-bold text-indigo-900 dark:text-indigo-300">
+                  Kebutuhan 3 Bulan (Kuartal)
+                </span>
+                <span className="font-mono rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-meta-4 dark:text-indigo-400">
+                  3 x AMC
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between py-1">
+                <span className="text-body dark:text-bodydark">
+                  Total Kebutuhan:
+                </span>
+                <span className="font-mono font-bold text-black dark:text-white">
+                  ~{need3Months} {unit}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
+                <span className="text-body dark:text-bodydark">
+                  Saran Order Restock:
+                </span>
+                <span
+                  className={`font-mono font-extrabold ${
+                    reorder3Months > 0
+                      ? "text-indigo-600 dark:text-indigo-400"
+                      : "text-success"
+                  }`}
+                >
+                  {reorder3Months > 0
+                    ? `+${reorder3Months} ${unit}`
+                    : "Stok Cukup"}
+                </span>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-              {/* 3 Bulan Projection */}
-              <div className="shadow-xs rounded-xl border border-indigo-100 bg-white/90 p-3 dark:border-indigo-950 dark:bg-boxdark">
-                <div className="mb-1.5 flex items-center justify-between">
-                  <span className="font-bold text-indigo-900 dark:text-indigo-300">
-                    Kebutuhan 3 Bulan (Kuartal)
-                  </span>
-                  <span className="font-mono rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-meta-4 dark:text-indigo-400">
-                    3 x AMC
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between py-1">
-                  <span className="text-body dark:text-bodydark">
-                    Total Kebutuhan:
-                  </span>
-                  <span className="font-mono font-bold text-black dark:text-white">
-                    ~{need3Months} {unit}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
-                  <span className="text-body dark:text-bodydark">
-                    Saran Order Restock:
-                  </span>
-                  <span
-                    className={`font-mono font-extrabold ${reorder3Months > 0
-                        ? "text-indigo-600 dark:text-indigo-400"
-                        : "text-success"
-                      }`}
-                  >
-                    {reorder3Months > 0
-                      ? `+${reorder3Months} ${unit}`
-                      : "Stok Cukup"}
-                  </span>
-                </div>
+            {/* 6 Bulan Projection */}
+            <div className="shadow-xs rounded-xl border border-indigo-100 bg-white/90 p-3 dark:border-indigo-950 dark:bg-boxdark">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="font-bold text-indigo-900 dark:text-indigo-300">
+                  Kebutuhan 6 Bulan (Semester)
+                </span>
+                <span className="font-mono rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-meta-4 dark:text-indigo-400">
+                  6 x AMC
+                </span>
               </div>
-
-              {/* 6 Bulan Projection */}
-              <div className="shadow-xs rounded-xl border border-indigo-100 bg-white/90 p-3 dark:border-indigo-950 dark:bg-boxdark">
-                <div className="mb-1.5 flex items-center justify-between">
-                  <span className="font-bold text-indigo-900 dark:text-indigo-300">
-                    Kebutuhan 6 Bulan (Semester)
-                  </span>
-                  <span className="font-mono rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 dark:bg-meta-4 dark:text-indigo-400">
-                    6 x AMC
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between py-1">
-                  <span className="text-body dark:text-bodydark">
-                    Total Kebutuhan:
-                  </span>
-                  <span className="font-mono font-bold text-black dark:text-white">
-                    ~{need6Months} {unit}
-                  </span>
-                </div>
-                <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
-                  <span className="text-body dark:text-bodydark">
-                    Saran Order Restock:
-                  </span>
-                  <span
-                    className={`font-mono font-extrabold ${reorder6Months > 0
-                        ? "text-indigo-600 dark:text-indigo-400"
-                        : "text-success"
-                      }`}
-                  >
-                    {reorder6Months > 0
-                      ? `+${reorder6Months} ${unit}`
-                      : "Stok Cukup"}
-                  </span>
-                </div>
+              <div className="flex items-baseline justify-between py-1">
+                <span className="text-body dark:text-bodydark">
+                  Total Kebutuhan:
+                </span>
+                <span className="font-mono font-bold text-black dark:text-white">
+                  ~{need6Months} {unit}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-stroke/60 pt-1.5 dark:border-strokedark/60">
+                <span className="text-body dark:text-bodydark">
+                  Saran Order Restock:
+                </span>
+                <span
+                  className={`font-mono font-extrabold ${
+                    reorder6Months > 0
+                      ? "text-indigo-600 dark:text-indigo-400"
+                      : "text-success"
+                  }`}
+                >
+                  {reorder6Months > 0
+                    ? `+${reorder6Months} ${unit}`
+                    : "Stok Cukup"}
+                </span>
               </div>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
       {/* Visual Chart: 6-Month Trend & Machine List (Combined or Grid) */}
       <div
@@ -363,12 +367,13 @@ function AnalyticsDashboard({
                   <div className="bg-gray-100 flex h-28 w-full max-w-[36px] items-end overflow-hidden rounded-t-lg p-0.5 dark:bg-meta-4/40">
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className={`w-full rounded-t-md transition-all duration-500 ${isLatest
+                      className={`w-full rounded-t-md transition-all duration-500 ${
+                        isLatest
                           ? "bg-gradient-to-t from-primary to-primary/80 shadow-md shadow-primary/30"
                           : item.consumed > 0
                             ? "bg-gradient-to-t from-primary/70 to-primary/50 group-hover:from-primary group-hover:to-primary/80"
                             : "bg-gray-200 dark:bg-meta-4/60"
-                        }`}
+                      }`}
                     />
                   </div>
 
@@ -410,7 +415,7 @@ function AnalyticsDashboard({
 
           <div className="max-h-[190px] space-y-2 overflow-y-auto pr-1">
             {!analytics.machines_used ||
-              analytics.machines_used.length === 0 ? (
+            analytics.machines_used.length === 0 ? (
               <div className="py-8 text-center text-xs text-body dark:text-bodydark">
                 Belum ada riwayat penggantian part pada mesin.
               </div>
@@ -509,6 +514,36 @@ export default function DetailPart({ params }) {
 
   const [deleteOnload, setDeleteOnload] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+
+  // Migrasi Modal State
+  const [migrateModal, setMigrateModal] = useState(false);
+  const [migratePartsList, setMigratePartsList] = useState([]);
+  const [migrateKeyword, setMigrateKeyword] = useState("");
+  const [migrateTarget, setMigrateTarget] = useState(null);
+  const [migrateQty, setMigrateQty] = useState("");
+  const [migrateDate, setMigrateDate] = useState(formatLocalDate(new Date()));
+  const [migrateNote, setMigrateNote] = useState("");
+  const [migrating, setMigrating] = useState(false);
+  const migrateLockRef = useRef(false);
+
+  const filteredMigrateParts = migratePartsList.filter((p) => {
+    const q = migrateKeyword.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.description || "")
+        .toLowerCase()
+        .includes(q) ||
+      String(p.vendor_code || "")
+        .toLowerCase()
+        .includes(q) ||
+      String(p.branch || "DPS")
+        .toLowerCase()
+        .includes(q) ||
+      String(p.location || "")
+        .toLowerCase()
+        .includes(q)
+    );
+  });
 
   const fetch_data = async () => {
     try {
@@ -695,11 +730,77 @@ export default function DetailPart({ params }) {
   const isImport = Number(detailData["is_import"] || 0) === 1;
   const partImageUrl = getPartImageUrl(detailData["image"]);
 
+  const openMigrateModal = async () => {
+    setMigrateKeyword("");
+    setMigrateTarget(null);
+    setMigrateQty(availableStock > 0 ? String(availableStock) : "");
+    setMigrateNote("");
+    setMigrateModal(true);
+
+    try {
+      const res = await axios.post("/api/stocklist", { paginate: false });
+      const list = (res.data?.response || []).filter(
+        (p) => p.id_part !== params.idPart,
+      );
+      setMigratePartsList(list);
+    } catch (e) {
+      console.error("Failed to fetch parts for migration:", e);
+    }
+  };
+
+  const handleMigrateStock = async () => {
+    if (migrateLockRef.current || migrating) return;
+    if (!migrateTarget) {
+      NotifyError("Pilih part tujuan migrasi terlebih dahulu");
+      return;
+    }
+    const qtyNum = Number(migrateQty);
+    if (!qtyNum || qtyNum <= 0) {
+      NotifyError("Masukkan jumlah stok yang valid");
+      return;
+    }
+    if (qtyNum > availableStock) {
+      NotifyError(`Jumlah melebihi stok tersedia (${availableStock})`);
+      return;
+    }
+
+    migrateLockRef.current = true;
+    setMigrating(true);
+    try {
+      const user = localStorage.getItem("info");
+      const parseUser = user ? JSON.parse(user) : [{}];
+      const res = await axios.post("/api/migratepart", {
+        sourceIdPart: params.idPart,
+        targetIdPart: migrateTarget.id_part,
+        quantity: qtyNum,
+        note: migrateNote,
+        uid: parseUser[0]?.Uid || "",
+        clientTime: getLocalTimestamp(),
+      });
+      if (res.status === 200) {
+        NotifySuccess(res.data?.response || "Migrasi stok berhasil");
+        setMigrateModal(false);
+        fetch_data();
+        fetch_stock_data();
+      }
+    } catch (err) {
+      NotifyError(err.response?.data?.error || "Gagal melakukan migrasi stok");
+    } finally {
+      migrateLockRef.current = false;
+      setMigrating(false);
+    }
+  };
+
   const optionItems = [
     {
       label: "Edit Suku Cadang",
       icon: <HiOutlinePencilSquare className="text-primary" />,
       onClick: openEditModal,
+    },
+    {
+      label: "Migrasi",
+      icon: <HiOutlineArrowsRightLeft className="text-primary" />,
+      onClick: openMigrateModal,
     },
     {
       label: "Hapus Suku Cadang",
@@ -774,20 +875,22 @@ export default function DetailPart({ params }) {
                         <div className="mb-1 flex flex-wrap items-center gap-1.5">
                           {/* Import Badge */}
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${isImport
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                              isImport
                                 ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300"
                                 : "bg-gray-100 text-body dark:bg-meta-4/60 dark:text-bodydark"
-                              }`}
+                            }`}
                           >
                             {isImport ? "🚢 Barang Import" : "🏢 Barang Lokal"}
                           </span>
 
                           {/* Status Badge */}
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${detailData["status"] === "Discontinue"
+                            className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                              detailData["status"] === "Discontinue"
                                 ? "bg-danger/15 text-danger"
                                 : "bg-success/15 text-success"
-                              }`}
+                            }`}
                           >
                             {detailData["status"] || "Aktif"}
                           </span>
@@ -804,10 +907,11 @@ export default function DetailPart({ params }) {
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${availableStock > 0
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                          availableStock > 0
                             ? "bg-success/15 text-success"
                             : "bg-danger/15 text-danger"
-                          }`}
+                        }`}
                       >
                         {availableStock} {detailData["unit"] || "pcs"}
                       </span>
@@ -932,10 +1036,11 @@ export default function DetailPart({ params }) {
                       return (
                         <div
                           key={idx}
-                          className={`rounded-2xl border p-3 shadow-sm ${isBefore
+                          className={`rounded-2xl border p-3 shadow-sm ${
+                            isBefore
                               ? "border-primary/30 bg-primary/5 dark:bg-primary/10"
                               : "border-stroke bg-white dark:border-strokedark dark:bg-boxdark"
-                            }`}
+                          }`}
                         >
                           <div className="mb-1 flex items-center justify-between text-xs">
                             <span className="font-semibold text-black dark:text-white">
@@ -1124,10 +1229,11 @@ export default function DetailPart({ params }) {
                             Status Ketersediaan
                           </span>
                           <span
-                            className={`font-semibold ${detailData["status"] === "Discontinue"
+                            className={`font-semibold ${
+                              detailData["status"] === "Discontinue"
                                 ? "text-danger"
                                 : "text-success"
-                              }`}
+                            }`}
                           >
                             {detailData["status"] || "Aktif"}
                           </span>
@@ -1241,10 +1347,11 @@ export default function DetailPart({ params }) {
                               return (
                                 <tr
                                   key={index}
-                                  className={`transition-colors ${isBefore
+                                  className={`transition-colors ${
+                                    isBefore
                                       ? "bg-primary/5 font-bold dark:bg-primary/10"
                                       : "hover:bg-gray-50 dark:hover:bg-meta-4/10"
-                                    }`}
+                                  }`}
                                 >
                                   <td className="whitespace-nowrap px-4 py-3 text-black dark:text-white">
                                     {isBefore
@@ -1304,7 +1411,6 @@ export default function DetailPart({ params }) {
           maxWidth="max-w-2xl"
           footer={
             <div className="flex items-center justify-end gap-2.5">
-
               <button
                 type="button"
                 disabled={savingEdit}
@@ -1555,20 +1661,22 @@ export default function DetailPart({ params }) {
                 <button
                   type="button"
                   onClick={() => setEditIsImport(0)}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editIsImport === 0
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
+                    editIsImport === 0
                       ? "shadow-xs border-primary bg-primary/10 font-bold text-primary"
                       : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
-                    }`}
+                  }`}
                 >
                   <span>🏢 Barang Lokal</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditIsImport(1)}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editIsImport === 1
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
+                    editIsImport === 1
                       ? "shadow-xs border-indigo-600 bg-indigo-50 font-bold text-indigo-700 dark:border-indigo-500 dark:bg-indigo-900/30 dark:text-indigo-300"
                       : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
-                    }`}
+                  }`}
                 >
                   <span>🚢 Barang Import</span>
                 </button>
@@ -1590,20 +1698,22 @@ export default function DetailPart({ params }) {
                 <button
                   type="button"
                   onClick={() => setEditStatus("Aktif")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editStatus === "Aktif"
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
+                    editStatus === "Aktif"
                       ? "border-success bg-success/10 font-bold text-success"
                       : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
-                    }`}
+                  }`}
                 >
                   <span>Aktif</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditStatus("Discontinue")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${editStatus === "Discontinue"
+                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all ${
+                    editStatus === "Discontinue"
                       ? "border-danger bg-danger/10 font-bold text-danger"
                       : "hover:bg-gray-50 border-stroke text-body dark:border-strokedark dark:text-bodydark"
-                    }`}
+                  }`}
                 >
                   <span>Discontinue</span>
                 </button>
@@ -1672,6 +1782,145 @@ export default function DetailPart({ params }) {
               placeholder="Catatan tambahan spesifikasi atau vendor..."
               value={editRemark}
               onChange={(val) => setEditRemark(val)}
+            />
+          </div>
+        </CustomModal>
+
+        {/* Modal Migrasi Stok */}
+        <CustomModal
+          isOpen={migrateModal}
+          onClose={() => setMigrateModal(false)}
+          closeDisabled={migrating}
+          icon={<HiOutlineArrowsRightLeft className="text-xl text-primary" />}
+          title="Migrasi Stok ke Part Lain"
+          subtitle="Pindahkan stok tersedia dari part ini ke part tujuan"
+          maxWidth="max-w-lg"
+          footer={
+            <div className="flex items-center justify-end gap-2">
+              <SubmitButton
+                label="Pindahkan Stok"
+                loadingLabel="Memproses..."
+                loading={migrating}
+                disabled={
+                  availableStock <= 0 ||
+                  !migrateTarget ||
+                  !migrateQty ||
+                  Number(migrateQty) <= 0 ||
+                  Number(migrateQty) > availableStock
+                }
+                onClick={handleMigrateStock}
+              />
+            </div>
+          }
+        >
+          <div className="space-y-4">
+            {/* Part Asal Info */}
+            <div className="rounded-xl border border-stroke bg-slate-50 p-3 text-xs dark:border-strokedark dark:bg-boxdark-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="block text-[10px] text-body dark:text-bodydark">
+                    Part Asal ({detailData["branch"] || "DPS"})
+                  </span>
+                  <span className="block truncate font-bold text-black dark:text-white">
+                    {detailData["description"]}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 font-bold ${
+                    availableStock > 0
+                      ? "bg-success/15 text-success"
+                      : "bg-danger/15 text-danger"
+                  }`}
+                >
+                  Stok: {availableStock} {detailData["unit"] || "pcs"}
+                </span>
+              </div>
+            </div>
+
+            {/* Pilih Part Tujuan */}
+            <div>
+              <SearchDropdownInput
+                label="Part Tujuan"
+                required
+                value={migrateKeyword}
+                onChange={(val) => {
+                  setMigrateKeyword(val);
+                  setMigrateTarget(null);
+                }}
+                items={filteredMigrateParts.slice(0, 30)}
+                emptyText="Part tujuan tidak ditemukan"
+                placeholder="Cari nama part, kode, atau branch (misal: TBN)..."
+                onSelect={(item) => {
+                  setMigrateTarget(item);
+                  setMigrateKeyword(
+                    `[${item.branch || "DPS"}] ${item.description}`,
+                  );
+                }}
+                renderItem={(item) => (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="py-0.2 font-mono rounded bg-slate-100 px-1.5 text-[10px] font-bold text-black dark:bg-meta-4 dark:text-white">
+                          {item.branch || "DPS"}
+                        </span>
+                        <span className="truncate font-semibold text-black dark:text-white">
+                          {item.description}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[10px] text-body dark:text-bodydark">
+                        {item.vendor_code || "-"} &bull; {item.location || "-"}
+                      </span>
+                    </div>
+                    <span className="font-mono shrink-0 text-[11px] font-bold text-primary">
+                      {item.available_quantity} {item.unit || "pcs"}
+                    </span>
+                  </div>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <FormInput
+                  label="Jumlah Migrasi"
+                  required
+                  type="number"
+                  min={1}
+                  max={availableStock}
+                  placeholder="0"
+                  value={migrateQty}
+                  onChange={(val) => setMigrateQty(val)}
+                  error={Number(migrateQty) > availableStock}
+                  errorMessage={`Melebihi stok tersedia (${availableStock})`}
+                  labelAction={
+                    availableStock > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setMigrateQty(String(availableStock))}
+                        className="text-[11px] font-semibold text-primary hover:underline"
+                      >
+                        Semua ({availableStock})
+                      </button>
+                    ) : null
+                  }
+                />
+              </div>
+
+              <FormInput
+                label="Tanggal Migrasi"
+                required
+                type="date"
+                value={migrateDate}
+                onChange={(val) => setMigrateDate(val)}
+              />
+            </div>
+
+            <FormInput
+              label="Catatan (Opsional)"
+              type="text"
+              placeholder="Contoh: Pindah stok ke cabang TBN..."
+              value={migrateNote}
+              onChange={(val) => setMigrateNote(val)}
             />
           </div>
         </CustomModal>

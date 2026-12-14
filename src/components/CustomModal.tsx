@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { HiOutlineXMark } from "react-icons/hi2";
 
 interface CustomModalProps {
@@ -42,11 +43,11 @@ export default function CustomModal({
     };
   }, [isOpen, onClose, closeDisabled]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-99999 !mt-0 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
       onClick={() => {
         if (!closeDisabled) onClose?.();
       }}
@@ -96,6 +97,7 @@ export default function CustomModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import DropdownMessage from "./DropdownMessage";
 import DropdownNotification from "./DropdownNotification";
@@ -9,20 +10,84 @@ const Header = (props: {
   sidebarOpen: string | boolean | undefined;
   setSidebarOpen: (arg0: boolean) => void;
 }) => {
+  const [greeting, setGreeting] = useState("Selamat Datang");
+  const [timeDigits, setTimeDigits] = useState(["0", "0", "0", "0"]);
+
+  useEffect(() => {
+    const updateGreetingAndTime = () => {
+      const now = new Date();
+      const hour = now.getHours();
+      let timeGreeting = "Selamat Malam";
+      if (hour >= 4 && hour < 11) {
+        timeGreeting = "Selamat Pagi";
+      } else if (hour >= 11 && hour < 15) {
+        timeGreeting = "Selamat Siang";
+      } else if (hour >= 15 && hour < 18) {
+        timeGreeting = "Selamat Sore";
+      }
+
+      setGreeting(timeGreeting);
+
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      setTimeDigits([hh[0], hh[1], mm[0], mm[1]]);
+    };
+
+    updateGreetingAndTime();
+    const timer = setInterval(updateGreetingAndTime, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-999 flex h-[70px] w-full border-b border-slate-200/80 bg-gradient-to-r from-sky-50/90 via-indigo-50/45 to-white/95 backdrop-blur-md dark:border-slate-800 dark:from-slate-900/95 dark:via-boxdark/95 dark:to-boxdark/90 transition-colors duration-200">
+    <header className="sticky top-0 z-999 flex h-[70px] w-full border-b border-slate-200/80 bg-gradient-to-r from-sky-50/90 via-indigo-50/45 to-white/95 backdrop-blur-md transition-colors duration-200 dark:border-slate-800 dark:from-slate-900/95 dark:via-boxdark/95 dark:to-boxdark/90">
       {/* Subtle Soft Fireworks Backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         {[
-          { left: "12%", top: "44%", delay: "0s", dur: "4.2s", color: "text-sky-400/70 dark:text-sky-300/50" },
-          { left: "28%", top: "36%", delay: "1.5s", dur: "4.8s", color: "text-violet-400/70 dark:text-violet-300/50" },
-          { left: "46%", top: "52%", delay: "0.7s", dur: "4.5s", color: "text-emerald-400/65 dark:text-emerald-300/50" },
-          { left: "64%", top: "34%", delay: "2.4s", dur: "5.0s", color: "text-amber-400/65 dark:text-amber-300/50" },
-          { left: "80%", top: "50%", delay: "1.1s", dur: "4.4s", color: "text-rose-400/65 dark:text-rose-300/50" },
-          { left: "92%", top: "40%", delay: "3.0s", dur: "4.6s", color: "text-indigo-400/65 dark:text-indigo-300/50" },
+          {
+            left: "12%",
+            top: "44%",
+            delay: "0s",
+            dur: "4.2s",
+            color: "text-sky-400/70 dark:text-sky-300/50",
+          },
+          {
+            left: "28%",
+            top: "36%",
+            delay: "1.5s",
+            dur: "4.8s",
+            color: "text-violet-400/70 dark:text-violet-300/50",
+          },
+          {
+            left: "46%",
+            top: "52%",
+            delay: "0.7s",
+            dur: "4.5s",
+            color: "text-emerald-400/65 dark:text-emerald-300/50",
+          },
+          {
+            left: "64%",
+            top: "34%",
+            delay: "2.4s",
+            dur: "5.0s",
+            color: "text-amber-400/65 dark:text-amber-300/50",
+          },
+          {
+            left: "80%",
+            top: "50%",
+            delay: "1.1s",
+            dur: "4.4s",
+            color: "text-rose-400/65 dark:text-rose-300/50",
+          },
+          {
+            left: "92%",
+            top: "40%",
+            delay: "3.0s",
+            dur: "4.6s",
+            color: "text-indigo-400/65 dark:text-indigo-300/50",
+          },
         ].map((fw, idx) => (
           <div
             key={idx}
@@ -34,7 +99,8 @@ const Header = (props: {
               style={{
                 animationDelay: fw.delay,
                 animationDuration: fw.dur,
-                background: "linear-gradient(to bottom, currentColor, transparent)",
+                background:
+                  "linear-gradient(to bottom, currentColor, transparent)",
               }}
               className="header-fw-rocket absolute left-0 top-0 h-5 w-[1.5px] -translate-x-1/2 rounded-full"
             />
@@ -56,7 +122,8 @@ const Header = (props: {
                   style={{
                     animationDelay: fw.delay,
                     animationDuration: fw.dur,
-                    background: "linear-gradient(to top, transparent, currentColor)",
+                    background:
+                      "linear-gradient(to top, transparent, currentColor)",
                   }}
                   className="header-fw-streak block h-3 w-[1.5px] -translate-x-1/2 rounded-full"
                 />
@@ -79,13 +146,15 @@ const Header = (props: {
             transform: translate(-50%, 0) scaleY(0.6);
             opacity: 0.8;
           }
-          24%, 100% {
+          24%,
+          100% {
             transform: translate(-50%, 0) scaleY(0.2);
             opacity: 0;
           }
         }
         @keyframes fireworkFlash {
-          0%, 19% {
+          0%,
+          19% {
             transform: translate(-50%, -50%) scale(0.2);
             opacity: 0;
           }
@@ -93,13 +162,15 @@ const Header = (props: {
             transform: translate(-50%, -50%) scale(1.2);
             opacity: 0.75;
           }
-          36%, 100% {
+          36%,
+          100% {
             transform: translate(-50%, -50%) scale(0.2);
             opacity: 0;
           }
         }
         @keyframes fireworkStreak {
-          0%, 21% {
+          0%,
+          21% {
             transform: translate(-50%, 0) scaleY(0.2);
             opacity: 0;
           }
@@ -185,15 +256,32 @@ const Header = (props: {
           </Link>
         </div>
 
-        {/* Dashboard Title & Live Badge */}
-        <div className="hidden lg:flex items-center space-x-3">
-          <h1 className="text-base font-bold text-slate-800 dark:text-white">
-            MITA Maintenance & Operations
+        {/* Greeting & Clock */}
+        <div className="hidden flex-col justify-center gap-1 lg:flex">
+          <h1 className="text-sm font-bold leading-none text-slate-800 dark:text-white">
+            {greeting}
           </h1>
-          <span className="flex items-center space-x-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>Live System</span>
-          </span>
+          <div className="flex items-center gap-1">
+            {timeDigits.slice(0, 2).map((digit, idx) => (
+              <span
+                key={`h-${idx}`}
+                className="flex h-5.5 w-5 items-center justify-center rounded-md bg-black font-mono text-xs font-bold text-white shadow-xs dark:bg-slate-900"
+              >
+                {digit}
+              </span>
+            ))}
+            <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
+              :
+            </span>
+            {timeDigits.slice(2, 4).map((digit, idx) => (
+              <span
+                key={`m-${idx}`}
+                className="flex h-5.5 w-5 items-center justify-center rounded-md bg-black font-mono text-xs font-bold text-white shadow-xs dark:bg-slate-900"
+              >
+                {digit}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center gap-3 2xsm:gap-5">
