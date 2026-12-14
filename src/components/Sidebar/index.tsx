@@ -444,22 +444,38 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
 
           {/* Shooting Stars */}
           <span
-            style={{ top: "12%", left: "85%", animationDelay: "0.5s", animationDuration: "6.5s" }}
+            style={{
+              top: "12%",
+              left: "85%",
+              animationDelay: "0.5s",
+              animationDuration: "6.5s",
+            }}
             className="cosmic-shooting-star"
           />
           <span
-            style={{ top: "42%", left: "92%", animationDelay: "3.2s", animationDuration: "7.5s" }}
+            style={{
+              top: "42%",
+              left: "92%",
+              animationDelay: "3.2s",
+              animationDuration: "7.5s",
+            }}
             className="cosmic-shooting-star"
           />
           <span
-            style={{ top: "68%", left: "78%", animationDelay: "5.4s", animationDuration: "8.2s" }}
+            style={{
+              top: "68%",
+              left: "78%",
+              animationDelay: "5.4s",
+              animationDuration: "8.2s",
+            }}
             className="cosmic-shooting-star"
           />
         </div>
 
         <style jsx>{`
           @keyframes cosmicTwinkle {
-            0%, 100% {
+            0%,
+            100% {
               opacity: 0.2;
               transform: scale(0.9);
             }
@@ -495,7 +511,12 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
             width: 68px;
             height: 1.5px;
             border-radius: 9999px;
-            background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(125, 211, 252, 0.4), transparent);
+            background: linear-gradient(
+              90deg,
+              rgba(255, 255, 255, 0.9),
+              rgba(125, 211, 252, 0.4),
+              transparent
+            );
             box-shadow: 0 0 6px rgba(186, 230, 253, 0.65);
             opacity: 0;
             animation-name: cosmicShoot;
@@ -521,7 +542,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                 MITA
               </div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Maintenance Ops
+                PT Balifoam Nusamegah
               </div>
             </div>
           </Link>
@@ -548,7 +569,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
         </div>
         {/* <!-- SIDEBAR HEADER --> */}
 
-        <div className="relative z-10 no-scrollbar flex flex-col overflow-y-auto duration-300 ease-linear">
+        <div className="no-scrollbar relative z-10 flex flex-col overflow-y-auto duration-300 ease-linear">
           {/* <!-- Sidebar Menu --> */}
           <nav className="mt-5 px-4 py-4 lg:mt-9 lg:px-6">
             {menuGroups.map((group, groupIndex) => (
@@ -568,44 +589,44 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                         />
                       ))
                     : parseInt(userLevel) === 3
-                    ? group.menuItems
-                        .map((menuItem) => {
-                          if (menuItem.label === "Inventory") {
-                            // Untuk teknisi (level 3), hanya izinkan submenu Inventory (cek stok)
-                            return {
-                              ...menuItem,
-                              children: menuItem.children?.filter(
-                                (c: any) => c.route === "/parts",
-                              ),
-                            };
-                          }
-                          return menuItem;
-                        })
-                        .filter(
-                          (menuItem) =>
-                            menuItem.consumer === "public" ||
-                            menuItem.label === "Inventory",
-                        )
-                        .map((menuItem, menuIndex) => (
-                          <SidebarItem
-                            key={menuIndex}
-                            item={menuItem}
-                            pageName={pageName}
-                            setPageName={setPageName}
-                          />
-                        ))
-                    : group.menuItems.map((menuItem, menuIndex) =>
-                        menuItem.consumer == "public" ? (
-                          <SidebarItem
-                            key={menuIndex}
-                            item={menuItem}
-                            pageName={pageName}
-                            setPageName={setPageName}
-                          />
-                        ) : (
-                          <></>
-                        ),
-                      )}
+                      ? group.menuItems
+                          .map((menuItem) => {
+                            if (menuItem.label === "Inventory") {
+                              // Untuk teknisi (level 3), hanya izinkan submenu Inventory (cek stok)
+                              return {
+                                ...menuItem,
+                                children: menuItem.children?.filter(
+                                  (c: any) => c.route === "/parts",
+                                ),
+                              };
+                            }
+                            return menuItem;
+                          })
+                          .filter(
+                            (menuItem) =>
+                              menuItem.consumer === "public" ||
+                              menuItem.label === "Inventory",
+                          )
+                          .map((menuItem, menuIndex) => (
+                            <SidebarItem
+                              key={menuIndex}
+                              item={menuItem}
+                              pageName={pageName}
+                              setPageName={setPageName}
+                            />
+                          ))
+                      : group.menuItems.map((menuItem, menuIndex) =>
+                          menuItem.consumer == "public" ? (
+                            <SidebarItem
+                              key={menuIndex}
+                              item={menuItem}
+                              pageName={pageName}
+                              setPageName={setPageName}
+                            />
+                          ) : (
+                            <></>
+                          ),
+                        )}
                 </ul>
               </div>
             ))}
