@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import db from "@/lib/db";
+import db, { withTransaction } from "@/lib/db";
 import { resolveLocalTimestamp } from "@/utils/dateformat";
 
 export async function POST(req) {
@@ -42,26 +42,28 @@ export async function POST(req) {
         );
       }
 
-      for (const ct of requests) {
-        await db.query(
-          `UPDATE Request 
-           SET Step = 7, Rating = 5, ID_Approver = ?, Approver_Name = ?, Prod_SPV = ? 
-           WHERE ID_Request = ?`,
-          [uid, name, now, ct.ID_Request]
-        );
+      await withTransaction(async (conn) => {
+        for (const ct of requests) {
+          await conn.query(
+            `UPDATE Request 
+             SET Step = 7, Rating = 5, ID_Approver = ?, Approver_Name = ?, Prod_SPV = ? 
+             WHERE ID_Request = ?`,
+            [uid, name, now, ct.ID_Request]
+          );
 
-        const [activeRequests] = await db.query(
-          "SELECT ID_Request FROM Request WHERE ID_Asset = ? AND Step <= 6",
-          [ct.ID_Asset]
-        );
-
-        if (activeRequests.length === 0) {
-          await db.query(
-            "UPDATE Assets SET Available = 1, Reserve = 0, View = 0 WHERE ID_Asset = ?",
+          const [activeRequests] = await conn.query(
+            "SELECT ID_Request FROM Request WHERE ID_Asset = ? AND Step <= 6",
             [ct.ID_Asset]
           );
+
+          if (activeRequests.length === 0) {
+            await conn.query(
+              "UPDATE Assets SET Available = 1, Reserve = 0, View = 0 WHERE ID_Asset = ?",
+              [ct.ID_Asset]
+            );
+          }
         }
-      }
+      });
     }
 
     return NextResponse.json({ response: "OK" });

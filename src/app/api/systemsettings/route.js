@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import pool from '@/lib/db';
+import pool, { withTransaction } from '@/lib/db';
 
 async function ensureSettingsTable() {
   try {
@@ -49,25 +49,27 @@ export async function POST(request) {
     const body = await request.json();
     const { part_status_filter, color_theme } = body;
 
-    if (part_status_filter !== undefined) {
-      const val = part_status_filter === 'all' ? 'all' : 'aktif';
-      await pool.query(
-        `INSERT INTO system_settings (setting_key, setting_value)
-         VALUES ('part_status_filter', ?)
-         ON DUPLICATE KEY UPDATE setting_value = ?`,
-        [val, val]
-      );
-    }
+    await withTransaction(async (conn) => {
+      if (part_status_filter !== undefined) {
+        const val = part_status_filter === 'all' ? 'all' : 'aktif';
+        await conn.query(
+          `INSERT INTO system_settings (setting_key, setting_value)
+           VALUES ('part_status_filter', ?)
+           ON DUPLICATE KEY UPDATE setting_value = ?`,
+          [val, val]
+        );
+      }
 
-    if (color_theme !== undefined) {
-      const themeVal = color_theme === 'dark' ? 'dark' : 'light';
-      await pool.query(
-        `INSERT INTO system_settings (setting_key, setting_value)
-         VALUES ('color_theme', ?)
-         ON DUPLICATE KEY UPDATE setting_value = ?`,
-        [themeVal, themeVal]
-      );
-    }
+      if (color_theme !== undefined) {
+        const themeVal = color_theme === 'dark' ? 'dark' : 'light';
+        await conn.query(
+          `INSERT INTO system_settings (setting_key, setting_value)
+           VALUES ('color_theme', ?)
+           ON DUPLICATE KEY UPDATE setting_value = ?`,
+          [themeVal, themeVal]
+        );
+      }
+    });
 
     const [rows] = await pool.query('SELECT setting_key, setting_value FROM system_settings');
     const settings = {};

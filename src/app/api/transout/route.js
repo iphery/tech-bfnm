@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import pool from '@/lib/db';
+import { withTransaction } from '@/lib/db';
 import { allocateFifoOut } from '@/lib/fifo';
 import { resolveLocalTimestamp } from '@/utils/dateformat';
 
@@ -11,46 +11,43 @@ export async function POST(request) {
     const created = resolveLocalTimestamp(clientTime);
     const baseId = created.replace(/[-: ]/g, '');
 
-    if (Array.isArray(orders)) {
-      for (let i = 0; i < orders.length; i++) {
-        const order = orders[i];
-        const id_register = `SO${baseId}${i}`;
+    if (Array.isArray(orders) && orders.length > 0) {
+      await withTransaction(async (conn) => {
+        for (let i = 0; i < orders.length; i++) {
+          const order = orders[i];
+          const id_register = `SO${baseId}${i}`;
 
-        await pool.query(
-          `INSERT INTO stock_out (id_register, date, id_part, quantity, receiver, id_service, id_asset, category, id_user, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            id_register,
-            date,
-            order.id_part,
-            order.quantity,
-            receiver,
-            id_service,
-            id_asset,
-            category,
-            uid,
-            created,
-          ]
-        );
+          await conn.query(
+            `INSERT INTO stock_out (id_register, date, id_part, quantity, receiver, id_service, id_asset, category, id_user, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              id_register,
+              date,
+              order.id_part,
+              order.quantity,
+              receiver,
+              id_service,
+              id_asset,
+              category,
+              uid,
+              created,
+            ]
+          );
 
-        await pool.query(
-          `INSERT INTO stock_transaction (id_transaction, id_part, quantity, type, created_at, id_register, created_by, date)
-           VALUES (?, ?, ?, 'out', ?, '', ?, ?)`,
-          [id_register, order.id_part, order.quantity, created, uid, date]
-        );
+          await conn.query(
+            `INSERT INTO stock_transaction (id_transaction, id_part, quantity, type, created_at, id_register, created_by, date)
+             VALUES (?, ?, ?, 'out', ?, '', ?, ?)`,
+            [id_register, order.id_part, order.quantity, created, uid, date]
+          );
 
-        // Allocate FIFO cost immediately for this withdrawal
-        try {
-          await allocateFifoOut(pool, {
+          await allocateFifoOut(conn, {
             idStockOut: id_register,
             idPart: order.id_part,
             quantity: order.quantity,
             date,
           });
-        } catch (errFifo) {
-          console.error(`Error allocating FIFO for ${id_register}:`, errFifo);
         }
-      }
+      });
     }
 
     return NextResponse.json({ response: 'Selected part has been sent out.' });

@@ -22,5 +22,24 @@ if (!global._dbPool) {
 
 pool = global._dbPool;
 
+export async function withTransaction(callback) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await callback(conn);
+    await conn.commit();
+    return result;
+  } catch (err) {
+    try {
+      await conn.rollback();
+    } catch (rbErr) {
+      console.error("Transaction rollback error:", rbErr);
+    }
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 export default pool;
 

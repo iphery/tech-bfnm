@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import db from "@/lib/db";
+import db, { withTransaction } from "@/lib/db";
 import { resolveLocalTimestamp } from "@/utils/dateformat";
 
 export async function POST(req) {
@@ -15,13 +15,15 @@ export async function POST(req) {
     const created = resolveLocalTimestamp(clientTime);
     const idRegister = created.replace(/[-: ]/g, "");
 
-    await db.query(
-      `INSERT INTO Request (ID_Request, ID_Asset, Time_Request, Maintenance_Type, Problem, Requestor, Step, ID_Requestor)
-       VALUES (?, ?, ?, 'CM', ?, ?, 1, ?)`,
-      [idRegister, idAsset, created, problem, username, uid]
-    );
+    await withTransaction(async (conn) => {
+      await conn.query(
+        `INSERT INTO Request (ID_Request, ID_Asset, Time_Request, Maintenance_Type, Problem, Requestor, Step, ID_Requestor)
+         VALUES (?, ?, ?, 'CM', ?, ?, 1, ?)`,
+        [idRegister, idAsset, created, problem, username, uid]
+      );
 
-    await db.query("UPDATE Assets SET Reserve = 1 WHERE ID_Asset = ?", [idAsset]);
+      await conn.query("UPDATE Assets SET Reserve = 1 WHERE ID_Asset = ?", [idAsset]);
+    });
 
     return NextResponse.json({
       error: 0,

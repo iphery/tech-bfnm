@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import pool from '@/lib/db';
+import pool, { withTransaction } from '@/lib/db';
 
 const DEFAULT_POS_LIST = [
   { code: 'ME01', legacyCode: 'ME1', name: 'Pelumasan', description: 'Budget Pelumas', category: 'Oil & Lubricant' },
@@ -84,45 +84,47 @@ export async function POST(request) {
     const monthlyMatrix = body.monthly_matrix;
     const uniformMatrix = body.matrix;
 
-    // Get current max id in Budget_Set
-    const [[maxRow]] = await pool.query('SELECT COALESCE(MAX(id), 0) as maxId FROM Budget_Set');
-    let nextId = Number(maxRow?.maxId || 0) + 1;
+    await withTransaction(async (conn) => {
+      // Get current max id in Budget_Set
+      const [[maxRow]] = await conn.query('SELECT COALESCE(MAX(id), 0) as maxId FROM Budget_Set');
+      let nextId = Number(maxRow?.maxId || 0) + 1;
 
-    for (const posItem of DEFAULT_POS_LIST) {
-      const code = posItem.code;
-      const dbCodeToSave = posItem.legacyCode || posItem.code; // e.g. ME1, ME2, ME3, ME4, ME5
-      const descToSave = posItem.description || posItem.name;
+      for (const posItem of DEFAULT_POS_LIST) {
+        const code = posItem.code;
+        const dbCodeToSave = posItem.legacyCode || posItem.code; // e.g. ME1, ME2, ME3, ME4, ME5
+        const descToSave = posItem.description || posItem.name;
 
-      for (let m = 1; m <= 12; m++) {
-        let val = 0;
-        if (monthlyMatrix && monthlyMatrix[code] && monthlyMatrix[code][m] !== undefined) {
-          val = Number(monthlyMatrix[code][m] || 0);
-        } else if (uniformMatrix && uniformMatrix[code] !== undefined) {
-          val = Number(uniformMatrix[code] || 0);
-        }
+        for (let m = 1; m <= 12; m++) {
+          let val = 0;
+          if (monthlyMatrix && monthlyMatrix[code] && monthlyMatrix[code][m] !== undefined) {
+            val = Number(monthlyMatrix[code][m] || 0);
+          } else if (uniformMatrix && uniformMatrix[code] !== undefined) {
+            val = Number(uniformMatrix[code] || 0);
+          }
 
-        // Check if row already exists for this (code, bulan, tahun)
-        // Check both ME01 and ME1 for backward-compatibility
-        const [existing] = await pool.query(
-          'SELECT id FROM Budget_Set WHERE (code = ? OR code = ?) AND bulan = ? AND tahun = ? LIMIT 1',
-          [posItem.code, posItem.legacyCode, m, queryYear]
-        );
-
-        if (existing.length > 0) {
-          // Update existing row
-          await pool.query(
-            'UPDATE Budget_Set SET value = ?, description = ? WHERE id = ?',
-            [val, descToSave, existing[0].id]
+          // Check if row already exists for this (code, bulan, tahun)
+          // Check both ME01 and ME1 for backward-compatibility
+          const [existing] = await conn.query(
+            'SELECT id FROM Budget_Set WHERE (code = ? OR code = ?) AND bulan = ? AND tahun = ? LIMIT 1',
+            [posItem.code, posItem.legacyCode, m, queryYear]
           );
-        } else {
-          // Insert new row with exact schema (id, code, description, value, bulan, tahun)
-          await pool.query(
-            'INSERT INTO Budget_Set (id, code, description, value, bulan, tahun) VALUES (?, ?, ?, ?, ?, ?)',
-            [nextId++, dbCodeToSave, descToSave, val, m, queryYear]
-          );
+
+          if (existing.length > 0) {
+            // Update existing row
+            await conn.query(
+              'UPDATE Budget_Set SET value = ?, description = ? WHERE id = ?',
+              [val, descToSave, existing[0].id]
+            );
+          } else {
+            // Insert new row with exact schema (id, code, description, value, bulan, tahun)
+            await conn.query(
+              'INSERT INTO Budget_Set (id, code, description, value, bulan, tahun) VALUES (?, ?, ?, ?, ?, ?)',
+              [nextId++, dbCodeToSave, descToSave, val, m, queryYear]
+            );
+          }
         }
       }
-    }
+    });
 
     return NextResponse.json({
       success: true,

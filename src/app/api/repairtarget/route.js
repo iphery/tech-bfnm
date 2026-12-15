@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import pool from '@/lib/db';
+import pool, { withTransaction } from '@/lib/db';
 
 const REPAIR_TARGET_LIST = [
   {
@@ -91,65 +91,67 @@ export async function POST(request) {
     const monthlyMatrix = body.monthly_matrix;
     const uniformMatrix = body.matrix;
 
-    // Get current max id in Budget_Set
-    const [[maxRow]] = await pool.query('SELECT COALESCE(MAX(id), 0) as maxId FROM Budget_Set');
-    let nextId = Number(maxRow?.maxId || 0) + 1;
+    await withTransaction(async (conn) => {
+      // Get current max id in Budget_Set
+      const [[maxRow]] = await conn.query('SELECT COALESCE(MAX(id), 0) as maxId FROM Budget_Set');
+      let nextId = Number(maxRow?.maxId || 0) + 1;
 
-    for (const item of REPAIR_TARGET_LIST) {
-      const code = item.code;
-      const descToSave = item.description || item.name;
+      for (const item of REPAIR_TARGET_LIST) {
+        const code = item.code;
+        const descToSave = item.description || item.name;
 
-      // 1. Also update/insert the legacy annual/general row (bulan = 0)
-      const uniformVal = uniformMatrix && uniformMatrix[code] !== undefined
-        ? Number(uniformMatrix[code] || 0)
-        : Number(monthlyMatrix?.[code]?.[1] || 0);
+        // 1. Also update/insert the legacy annual/general row (bulan = 0)
+        const uniformVal = uniformMatrix && uniformMatrix[code] !== undefined
+          ? Number(uniformMatrix[code] || 0)
+          : Number(monthlyMatrix?.[code]?.[1] || 0);
 
-      const [existingBulan0] = await pool.query(
-        'SELECT id FROM Budget_Set WHERE code = ? AND bulan = 0 AND tahun = ? LIMIT 1',
-        [code, queryYear]
-      );
-
-      if (existingBulan0.length > 0) {
-        await pool.query('UPDATE Budget_Set SET value = ?, description = ? WHERE id = ?', [
-          uniformVal,
-          descToSave,
-          existingBulan0[0].id,
-        ]);
-      } else {
-        await pool.query(
-          'INSERT INTO Budget_Set (id, code, description, value, bulan, tahun) VALUES (?, ?, ?, ?, ?, ?)',
-          [nextId++, code, descToSave, uniformVal, 0, queryYear]
-        );
-      }
-
-      // 2. Save per-month (bulan = 1..12)
-      for (let m = 1; m <= 12; m++) {
-        let val = 0;
-        if (monthlyMatrix && monthlyMatrix[code] && monthlyMatrix[code][m] !== undefined) {
-          val = Number(monthlyMatrix[code][m] || 0);
-        } else if (uniformMatrix && uniformMatrix[code] !== undefined) {
-          val = Number(uniformMatrix[code] || 0);
-        }
-
-        const [existing] = await pool.query(
-          'SELECT id FROM Budget_Set WHERE code = ? AND bulan = ? AND tahun = ? LIMIT 1',
-          [code, m, queryYear]
+        const [existingBulan0] = await conn.query(
+          'SELECT id FROM Budget_Set WHERE code = ? AND bulan = 0 AND tahun = ? LIMIT 1',
+          [code, queryYear]
         );
 
-        if (existing.length > 0) {
-          await pool.query('UPDATE Budget_Set SET value = ?, description = ? WHERE id = ?', [
-            val,
+        if (existingBulan0.length > 0) {
+          await conn.query('UPDATE Budget_Set SET value = ?, description = ? WHERE id = ?', [
+            uniformVal,
             descToSave,
-            existing[0].id,
+            existingBulan0[0].id,
           ]);
         } else {
-          await pool.query(
+          await conn.query(
             'INSERT INTO Budget_Set (id, code, description, value, bulan, tahun) VALUES (?, ?, ?, ?, ?, ?)',
-            [nextId++, code, descToSave, val, m, queryYear]
+            [nextId++, code, descToSave, uniformVal, 0, queryYear]
           );
         }
+
+        // 2. Save per-month (bulan = 1..12)
+        for (let m = 1; m <= 12; m++) {
+          let val = 0;
+          if (monthlyMatrix && monthlyMatrix[code] && monthlyMatrix[code][m] !== undefined) {
+            val = Number(monthlyMatrix[code][m] || 0);
+          } else if (uniformMatrix && uniformMatrix[code] !== undefined) {
+            val = Number(uniformMatrix[code] || 0);
+          }
+
+          const [existing] = await conn.query(
+            'SELECT id FROM Budget_Set WHERE code = ? AND bulan = ? AND tahun = ? LIMIT 1',
+            [code, m, queryYear]
+          );
+
+          if (existing.length > 0) {
+            await conn.query('UPDATE Budget_Set SET value = ?, description = ? WHERE id = ?', [
+              val,
+              descToSave,
+              existing[0].id,
+            ]);
+          } else {
+            await conn.query(
+              'INSERT INTO Budget_Set (id, code, description, value, bulan, tahun) VALUES (?, ?, ?, ?, ?, ?)',
+              [nextId++, code, descToSave, val, m, queryYear]
+            );
+          }
+        }
       }
-    }
+    });
 
     return NextResponse.json({
       success: true,

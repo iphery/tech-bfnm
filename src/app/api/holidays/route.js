@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import pool from '@/lib/db';
+import pool, { withTransaction } from '@/lib/db';
 
 async function ensureHolidaysTable() {
   try {
@@ -87,21 +87,23 @@ export async function POST(request) {
       const itemYear = new Date(date).getFullYear() || year;
       const holidayType = type || 'Kantor';
 
-      // If user edited the date (old_date differs from date), remove old date first
-      if (old_date && old_date !== date) {
-        await pool.query('DELETE FROM Holidays WHERE date = ?', [old_date]);
-      }
+      await withTransaction(async (conn) => {
+        // If user edited the date (old_date differs from date), remove old date first
+        if (old_date && old_date !== date) {
+          await conn.query('DELETE FROM Holidays WHERE date = ?', [old_date]);
+        }
 
-      // Upsert using PRIMARY KEY (date)
-      await pool.query(
-        `INSERT INTO Holidays (date, description, type, year)
-         VALUES (?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE 
-            description = VALUES(description), 
-            type = VALUES(type), 
-            year = VALUES(year)`,
-        [date, description, holidayType, itemYear]
-      );
+        // Upsert using PRIMARY KEY (date)
+        await conn.query(
+          `INSERT INTO Holidays (date, description, type, year)
+           VALUES (?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE 
+              description = VALUES(description), 
+              type = VALUES(type), 
+              year = VALUES(year)`,
+          [date, description, holidayType, itemYear]
+        );
+      });
 
       return NextResponse.json({
         success: true,
@@ -160,25 +162,27 @@ export async function POST(request) {
 
       // Upsert directly into Holidays table, ensuring no duplicate date (date is primary key)
       let insertedCount = 0;
-      for (const item of fetchedList) {
-        const dateStr = item.holiday_date || item.date;
-        const name = item.holiday_name || item.name || item.summary || 'Hari Libur Nasional';
-        const isNational = item.is_national_holiday !== false;
-        const type = isNational ? 'Nasional' : 'Cuti Bersama';
+      await withTransaction(async (conn) => {
+        for (const item of fetchedList) {
+          const dateStr = item.holiday_date || item.date;
+          const name = item.holiday_name || item.name || item.summary || 'Hari Libur Nasional';
+          const isNational = item.is_national_holiday !== false;
+          const type = isNational ? 'Nasional' : 'Cuti Bersama';
 
-        if (dateStr && dateStr.startsWith(String(year))) {
-          await pool.query(
-            `INSERT INTO Holidays (date, description, type, year)
-             VALUES (?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE 
-                description = COALESCE(Holidays.description, VALUES(description)),
-                type = COALESCE(Holidays.type, VALUES(type)),
-                year = VALUES(year)`,
-            [dateStr, name, type, year]
-          );
-          insertedCount++;
+          if (dateStr && dateStr.startsWith(String(year))) {
+            await conn.query(
+              `INSERT INTO Holidays (date, description, type, year)
+               VALUES (?, ?, ?, ?)
+               ON DUPLICATE KEY UPDATE 
+                  description = COALESCE(Holidays.description, VALUES(description)),
+                  type = COALESCE(Holidays.type, VALUES(type)),
+                  year = VALUES(year)`,
+              [dateStr, name, type, year]
+            );
+            insertedCount++;
+          }
         }
-      }
+      });
 
       const [updatedRows] = await pool.query(
         `SELECT DATE_FORMAT(date, '%Y-%m-%d') as date, 
