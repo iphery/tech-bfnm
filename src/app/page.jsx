@@ -196,15 +196,17 @@ export default function Home() {
                 )}
               </button>
 
-              {/* New Asset Button */}
-              <button
-                type="button"
-                onClick={() => setShowModalNewAsset(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-boxdark-2 dark:text-slate-200"
-                title="Tambah Asset Baru"
-              >
-                <MdOutlineAddBox className="h-5 w-5" />
-              </button>
+              {/* New Asset Button (Hanya untuk Role <= 3) */}
+              {userLevel !== "" && parseInt(userLevel) <= 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowModalNewAsset(true)}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-boxdark-2 dark:text-slate-200"
+                  title="Tambah Asset Baru"
+                >
+                  <MdOutlineAddBox className="h-5 w-5" />
+                </button>
+              )}
 
               {/* Logout Button */}
               <button
@@ -540,50 +542,50 @@ export default function Home() {
             )}
           </main>
 
-          {/* Floating Modern Bottom Dock Bar */}
-          <nav className="fixed bottom-3 inset-x-4 z-50 flex items-center justify-around rounded-2xl border border-slate-200/80 bg-white/90 py-2 px-3 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-boxdark/90">
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className="flex flex-col items-center text-primary font-bold"
-            >
-              <MdOutlineHome className="h-5 w-5" />
-              <span className="text-[10px] mt-0.5">Home</span>
-            </button>
+          {/* Floating Modern Bottom Dock Bar (Hanya untuk Role <= 3) */}
+          {userLevel !== "" && parseInt(userLevel) <= 3 && (
+            <nav className="fixed bottom-3 inset-x-4 z-50 flex items-center justify-around rounded-2xl border border-slate-200/80 bg-white/90 py-2 px-3 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-boxdark/90">
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                className="flex flex-col items-center text-primary font-bold"
+              >
+                <MdOutlineHome className="h-5 w-5" />
+                <span className="text-[10px] mt-0.5">Home</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => router.push("/listoutstanding")}
-              className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
-            >
-              <MdOutlineAssignment className="h-5 w-5" />
-              <span className="text-[10px] mt-0.5">Outstanding</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => router.push("/listoutstanding")}
+                className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
+              >
+                <MdOutlineAssignment className="h-5 w-5" />
+                <span className="text-[10px] mt-0.5">Outstanding</span>
+              </button>
 
-            {/* Elevated Center Scanner FAB */}
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem("scanner_mode", "0");
-                setOpenScanner(true);
-                router.push("/scanner");
-              }}
-              className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-primary to-blue-500 text-white shadow-xl ring-4 ring-whiten transition-transform active:scale-95 dark:ring-boxdark-2"
-              title="Quick QR Scanner"
-            >
-              <MdOutlineDocumentScanner className="h-7 w-7" />
-            </button>
+              {/* Elevated Center Scanner FAB */}
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.setItem("scanner_mode", "0");
+                  setOpenScanner(true);
+                  router.push("/scanner");
+                }}
+                className="-mt-7 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-tr from-primary to-blue-500 text-white shadow-xl ring-4 ring-whiten transition-transform active:scale-95 dark:ring-boxdark-2"
+                title="Quick QR Scanner"
+              >
+                <MdOutlineDocumentScanner className="h-7 w-7" />
+              </button>
 
-            <button
-              type="button"
-              onClick={() => router.push("/listmaintenance")}
-              className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
-            >
-              <MdOutlineHandyman className="h-5 w-5" />
-              <span className="text-[10px] mt-0.5">Maintenance</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => router.push("/listmaintenance")}
+                className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
+              >
+                <MdOutlineHandyman className="h-5 w-5" />
+                <span className="text-[10px] mt-0.5">Maintenance</span>
+              </button>
 
-            {parseInt(userLevel) <= 3 && (
               <button
                 type="button"
                 onClick={() => router.push("/parts")}
@@ -592,8 +594,8 @@ export default function Home() {
                 <MdBuild className="h-5 w-5" />
                 <span className="text-[10px] mt-0.5">Inventory</span>
               </button>
-            )}
-          </nav>
+            </nav>
+          )}
         </div>
       ) : (
         <div className="min-h-screen bg-whiten text-slate-800 transition-colors duration-200 dark:bg-boxdark-2 dark:text-bodydark">

@@ -9,6 +9,8 @@ import { CommonInput, CommonTextArea } from "@/components/input";
 import { CommonButtonFull } from "./button";
 import { PageLoader } from "./loader";
 import { CustomModal } from "./modal";
+import StandardModal from "@/components/CustomModal";
+import SubmitButton from "@/components/SubmitButton";
 import { ProgressCard, ProgressSummary } from "@/components/card";
 import { useProvider } from "@/app/appcontext";
 import {
@@ -2450,33 +2452,24 @@ export default function DetailAssetMobile({ idAsset }) {
         )}
 
         {/* Modal Perbaikan (Corrective Request) */}
-        <CustomModal
-          isVisible={modalPerbaikan}
-          isSmallWidth="sm"
-          onClose={() => setModalPerbaikan(false)}
-        >
-          <div className="space-y-4">
-            <div>
-              <h4 className="text-base font-bold text-black dark:text-white">
-                Permohonan Perbaikan
-              </h4>
-              <p className="text-xs text-body dark:text-bodydark">
-                Uraikan masalah atau gejala kerusakan yang terjadi pada aset.
-              </p>
-            </div>
-            <CommonTextArea
-              placeholder="Deskripsi kerusakan/gejala..."
-              input={inputRequestPerbaikan}
-              error={inputRequestPerbaikanError}
-              errorMessage="Deskripsi wajib diisi"
-              onInputChange={(val) => setInputRequestPerbaikan(val)}
-              onChg={() => setInputRequestPerbaikanError(false)}
-            />
-            <CommonButtonFull
+        <StandardModal
+          isOpen={modalPerbaikan}
+          onClose={() => {
+            if (!onloadRequestPerbaikan) setModalPerbaikan(false);
+          }}
+          closeDisabled={onloadRequestPerbaikan}
+          icon={<MdMedicalServices />}
+          title="Permohonan Perbaikan"
+          subtitle="Uraikan masalah atau gejala kerusakan yang terjadi pada aset"
+          maxWidth="max-w-md"
+          footer={
+            <SubmitButton
               label="Kirim Laporan Kerusakan"
-              disabled={onloadRequestPerbaikan}
-              onload={onloadRequestPerbaikan}
+              loadingLabel="Mengirim..."
+              loading={onloadRequestPerbaikan}
+              disabled={onloadRequestPerbaikan || !inputRequestPerbaikan.trim()}
               onClick={async () => {
+                if (onloadRequestPerbaikan) return;
                 if (!inputRequestPerbaikan.trim()) {
                   setInputRequestPerbaikanError(true);
                   return;
@@ -2486,7 +2479,7 @@ export default function DetailAssetMobile({ idAsset }) {
                 try {
                   const res = await axios.post("/api/createservice", {
                     idAsset: idAsset,
-                    problem: inputRequestPerbaikan,
+                    problem: inputRequestPerbaikan.trim(),
                     uid: uid,
                     clientTime: getLocalTimestamp(),
                   });
@@ -2500,14 +2493,69 @@ export default function DetailAssetMobile({ idAsset }) {
                     fetch_data_service();
                   }
                 } catch (e) {
-                  NotifyError("Gagal mengirim laporan kerusakan");
+                  NotifyError(
+                    e?.response?.data?.message ||
+                      e?.response?.data?.error ||
+                      "Gagal mengirim laporan kerusakan",
+                  );
                 } finally {
                   setOnloadRequestPerbaikan(false);
                 }
               }}
             />
+          }
+        >
+          <div className="space-y-4">
+            {/* Info Aset Target */}
+            <div className="rounded-xl border border-stroke/70 bg-gray-50/80 p-3 dark:border-strokedark dark:bg-meta-4/20">
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-body dark:text-bodydark">
+                Aset Target
+              </span>
+              <div className="mt-0.5 text-xs font-bold text-black dark:text-white">
+                <span className="font-mono text-primary">
+                  {dataAsset.ID_Asset || idAsset}
+                </span>{" "}
+                &mdash; {dataAsset.Description || "-"}
+              </div>
+              {(dataAsset.User || dataAsset.Location) && (
+                <div className="mt-1 text-[11px] text-body dark:text-bodydark">
+                  {[dataAsset.Location, dataAsset.User]
+                    .filter(Boolean)
+                    .join(" • ")}
+                </div>
+              )}
+            </div>
+
+            {/* Input Deskripsi Kerusakan */}
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-black dark:text-white">
+                Deskripsi Kerusakan / Gejala
+                <span className="ml-0.5 text-danger">*</span>
+              </label>
+              <textarea
+                rows={4}
+                placeholder="Contoh: Mesin tiba-tiba mati saat beroperasi, keluar suara berisik pada bagian motor..."
+                value={inputRequestPerbaikan}
+                onChange={(e) => {
+                  setInputRequestPerbaikan(e.target.value);
+                  if (inputRequestPerbaikanError) {
+                    setInputRequestPerbaikanError(false);
+                  }
+                }}
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-xs text-black outline-none transition placeholder:text-body/60 focus:border-primary dark:bg-boxdark dark:text-white dark:placeholder:text-bodydark/50 ${
+                  inputRequestPerbaikanError
+                    ? "border-danger focus:border-danger"
+                    : "border-stroke dark:border-strokedark"
+                }`}
+              />
+              {inputRequestPerbaikanError && (
+                <p className="mt-1 text-[11px] font-medium text-danger">
+                  Deskripsi kerusakan wajib diisi
+                </p>
+              )}
+            </div>
           </div>
-        </CustomModal>
+        </StandardModal>
 
         {/* Modal Perawatan KM Kendaraan */}
         <CustomModal
