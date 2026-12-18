@@ -12,6 +12,7 @@ import Pagination from "@/components/Pagination";
 import OptionDropdown from "@/components/OptionDropdown";
 import { DetailSkeleton } from "./loader";
 import CustomModal from "@/components/CustomModal";
+import StockOutModal from "@/components/StockOutModal";
 import { IMAGE_ASSET, IMAGE_USER, IMAGE_GALLERY } from "@/utils/constant";
 import paginateData from "@/utils/pagination";
 import {
@@ -94,6 +95,8 @@ export default function DetailAssetWeb({ idAsset }) {
   const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
   const [transactionStock, setTransactionStock] = useState([]);
   const [userLevel, setUserLevel] = useState("");
+  const [modalStockOut, setModalStockOut] = useState(false);
+  const [stockOutServiceId, setStockOutServiceId] = useState("");
 
   const [partsUsage, setPartsUsage] = useState({
     monthly_breakdown: [],
@@ -1221,15 +1224,10 @@ export default function DetailAssetWeb({ idAsset }) {
                                       title="Tambah Suku Cadang (Part Out)"
                                       onClick={(e) => {
                                         e.stopPropagation();
-                                        localStorage.setItem(
-                                          "data_asset",
-                                          JSON.stringify(dataAsset),
+                                        setStockOutServiceId(
+                                          item.ID_Request || "",
                                         );
-                                        localStorage.setItem(
-                                          "id_service",
-                                          item.ID_Request,
-                                        );
-                                        router.push("/partsout");
+                                        setModalStockOut(true);
                                       }}
                                       className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors hover:bg-primary hover:text-white"
                                     >
@@ -2171,6 +2169,21 @@ export default function DetailAssetWeb({ idAsset }) {
           </div>
         )}
       </DefaultLayout>
+
+      {/* Modal Stock Out */}
+      <StockOutModal
+        isOpen={modalStockOut}
+        onClose={() => setModalStockOut(false)}
+        initialAsset={dataAsset}
+        initialIdService={stockOutServiceId}
+        onSuccess={() => {
+          fetch_data_service();
+          fetch_parts_usage();
+          if (selectedCase?.ID_Request) {
+            fetch_detail_service(selectedCase.ID_Request);
+          }
+        }}
+      />
 
       {/* Modal Zoom Preview Foto Dokumentasi */}
       {selectedPreviewImage && (

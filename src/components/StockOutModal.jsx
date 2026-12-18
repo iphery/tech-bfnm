@@ -12,7 +12,13 @@ import { BsCartPlus } from "react-icons/bs";
 import { TbArrowsExchange2 } from "react-icons/tb";
 import { IoWarningSharp } from "react-icons/io5";
 
-export default function StockOutModal({ isOpen, onClose, onSuccess }) {
+export default function StockOutModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  initialAsset = null,
+  initialIdService = "",
+}) {
   const [detailData, setDetailData] = useState([]);
   const [listAsset, setListAsset] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -58,6 +64,37 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     if (!isOpen) return;
 
+    if (initialIdService || initialAsset) {
+      setIdService(initialIdService || "");
+      if (initialAsset) {
+        setDataAsset({
+          id_asset: initialAsset.ID_Asset || initialAsset.id_asset || "",
+          description: initialAsset.Description || initialAsset.description || "",
+          manufacture: initialAsset.Manufacture || initialAsset.manufacture || "",
+          model: initialAsset.Model || initialAsset.model || "",
+          no: initialAsset.No || initialAsset.no || "",
+          type: initialAsset.Type || initialAsset.type || "",
+          user: initialAsset.User || initialAsset.user || "",
+        });
+      }
+      setCategoryTrans(initialIdService ? "Service" : "Umum");
+      if (!initialIdService && initialAsset) {
+        setKeywordAsset(initialAsset.Description || initialAsset.description || "");
+      }
+    } else {
+      setIdService("");
+      setCategoryTrans("Umum");
+      setDataAsset({
+        id_asset: "",
+        description: "",
+        manufacture: "",
+        model: "",
+        no: "",
+        type: "",
+        user: "",
+      });
+    }
+
     const fetchParts = async () => {
       setLoadingData(true);
       try {
@@ -74,7 +111,7 @@ export default function StockOutModal({ isOpen, onClose, onSuccess }) {
     };
 
     fetchParts();
-  }, [isOpen]);
+  }, [isOpen, initialAsset, initialIdService]);
 
   useEffect(() => {
     if (!keyword.trim()) {
