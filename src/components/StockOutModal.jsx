@@ -274,7 +274,12 @@ export default function StockOutModal({
         onSuccess?.();
       }
     } catch (e) {
-      NotifyError("Gagal menyimpan pengeluaran stok");
+      const errMsg =
+        e?.response?.data?.error ||
+        e?.response?.data?.message ||
+        e?.message ||
+        "Gagal menyimpan pengeluaran stok";
+      NotifyError(errMsg);
     } finally {
       submitLockRef.current = false;
       setLoadingSubmit(false);

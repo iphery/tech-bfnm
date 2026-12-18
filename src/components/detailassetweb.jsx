@@ -19,6 +19,7 @@ import {
   formatDate,
   formatDateLocal,
   formatDateTime1,
+  getLocalTimestamp,
 } from "@/utils/dateformat";
 import Lightbox from "yet-another-react-lightbox";
 import "yet-another-react-lightbox/styles.css";
@@ -54,6 +55,7 @@ import {
 import { FaPlus, FaCheckSquare } from "react-icons/fa";
 import { MdCheckBox, MdCheckBoxOutlineBlank } from "react-icons/md";
 import { BsBoxSeam, BsGearWideConnected, BsFire } from "react-icons/bs";
+import { RiCalendarScheduleFill } from "react-icons/ri";
 import { RepairStatus } from "@/utils/repairstatus";
 import Pemanasan from "@/components/pemanasan";
 import { NotifySuccess, NotifyError } from "@/utils/notify";
@@ -97,6 +99,10 @@ export default function DetailAssetWeb({ idAsset }) {
   const [userLevel, setUserLevel] = useState("");
   const [modalStockOut, setModalStockOut] = useState(false);
   const [stockOutServiceId, setStockOutServiceId] = useState("");
+  const [onloadRequestPerawatan, setOnloadRequestPerawatan] = useState(false);
+  const [modalPerawatan, setModalPerawatan] = useState(false);
+  const [inputKM, setInputKM] = useState("");
+  const [inputKMError, setInputKMError] = useState(false);
 
   const [partsUsage, setPartsUsage] = useState({
     monthly_breakdown: [],
@@ -533,6 +539,34 @@ export default function DetailAssetWeb({ idAsset }) {
     printWin.document.close();
   };
 
+  const create_maintenance = async (targetIdAsset) => {
+    if (onloadRequestPerawatan) return;
+    try {
+      const user = localStorage.getItem("info");
+      const parseUser = user ? JSON.parse(user) : [{}];
+      const userUid = parseUser[0]?.["Uid"];
+
+      setOnloadRequestPerawatan(true);
+      const response = await axios.post("/api/createmaintenance", {
+        idAsset: targetIdAsset,
+        uid: userUid,
+        clientTime: getLocalTimestamp(),
+      });
+
+      if (response.status === 200) {
+        NotifySuccess(
+          response.data["message"] || "Permintaan perawatan dibuat",
+        );
+        fetch_data();
+        fetch_data_service();
+      }
+    } catch (e) {
+      NotifyError("Gagal membuat perawatan");
+    } finally {
+      setOnloadRequestPerawatan(false);
+    }
+  };
+
   const optionItems = [
     {
       label: "Edit Data Aset",
@@ -584,7 +618,34 @@ export default function DetailAssetWeb({ idAsset }) {
                         Data identitas dan riwayat pendaftaran unit dalam sistem
                       </p>
                     </div>
-                    <OptionDropdown label="Option" items={optionItems} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!activePM &&
+                        (parseInt(userLevel) <= 3 ||
+                          (dataAsset.Type === "K" &&
+                            dataAsset.Based === "KM" &&
+                            parseInt(userLevel) === 4)) && (
+                          <button
+                            type="button"
+                            disabled={onloadRequestPerawatan}
+                            onClick={() => {
+                              if (dataAsset.Type === "K") {
+                                setModalPerawatan(true);
+                              } else {
+                                create_maintenance(dataAsset.ID_Asset);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-meta-3 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-opacity-90 disabled:opacity-60"
+                          >
+                            <RiCalendarScheduleFill className="text-sm" />
+                            <span>
+                              {onloadRequestPerawatan
+                                ? "Mengirim..."
+                                : "Jadwalkan Perawatan"}
+                            </span>
+                          </button>
+                        )}
+                      <OptionDropdown label="Option" items={optionItems} />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 text-xs">
@@ -2169,6 +2230,72 @@ export default function DetailAssetWeb({ idAsset }) {
           </div>
         )}
       </DefaultLayout>
+
+      {/* Modal Perawatan KM Kendaraan */}
+      <CustomModal
+        isOpen={modalPerawatan}
+        onClose={() => setModalPerawatan(false)}
+        title="Jadwalkan Perawatan Kendaraan"
+        subtitle="Masukkan angka odometer (KM) kendaraan saat ini."
+        maxWidth="max-w-md"
+        footer={
+          <button
+            type="button"
+            disabled={onloadRequestPerawatan}
+            onClick={async () => {
+              if (!String(inputKM).trim()) {
+                setInputKMError(true);
+                return;
+              }
+              setInputKMError(false);
+              setOnloadRequestPerawatan(true);
+              try {
+                const user = localStorage.getItem("info");
+                const parseUser = user ? JSON.parse(user) : [{}];
+                const userUid = parseUser[0]?.["Uid"] || "";
+
+                const res = await axios.post("/api/createvehiclemaintenance", {
+                  idAsset: idAsset,
+                  km: inputKM,
+                  uid: userUid,
+                });
+                if (res.data?.error === 1) {
+                  NotifyError(res.data.message);
+                } else {
+                  NotifySuccess(res.data.message || "Perawatan dijadwalkan");
+                  setModalPerawatan(false);
+                  setInputKM("");
+                  fetch_data();
+                  fetch_data_service();
+                }
+              } catch (e) {
+                NotifyError("Gagal mengirim pengajuan perawatan");
+              } finally {
+                setOnloadRequestPerawatan(false);
+              }
+            }}
+            className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-opacity-90 disabled:opacity-60"
+          >
+            {onloadRequestPerawatan
+              ? "Mengirim..."
+              : "Kirim Pengajuan Perawatan"}
+          </button>
+        }
+      >
+        <FormInput
+          label="Odometer (KM)"
+          required
+          type="number"
+          placeholder="Contoh: 45000"
+          value={inputKM}
+          error={inputKMError}
+          errorMessage="KM saat ini wajib diisi"
+          onChange={(val) => {
+            setInputKM(val);
+            setInputKMError(false);
+          }}
+        />
+      </CustomModal>
 
       {/* Modal Stock Out */}
       <StockOutModal

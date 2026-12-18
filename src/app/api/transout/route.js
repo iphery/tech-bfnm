@@ -53,6 +53,10 @@ export async function POST(request) {
     return NextResponse.json({ response: 'Selected part has been sent out.' });
   } catch (error) {
     console.error('transout error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const detail = error?.sqlMessage || error?.message || 'Terjadi kesalahan pada database';
+    return NextResponse.json(
+      { error: `Gagal menyimpan Stock Out: ${detail}` },
+      { status: 500 }
+    );
   }
 }

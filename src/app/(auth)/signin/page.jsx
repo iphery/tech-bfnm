@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -27,6 +27,7 @@ const SignIn = () => {
   const [passwordError, setPasswordError] = useState("");
   const [generalError, setGeneralError] = useState("");
   const [onloadLogin, setOnloadLogin] = useState(false);
+  const isLoggingInRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -39,12 +40,21 @@ const SignIn = () => {
       // ignore local storage error if restricted
     }
 
-    // Jika pengguna sedang membuka URL /signin dan sudah ada session info tersimpan serta auth aktif, langsung arahkan ke Dashboard
+    // Jika pengguna sedang membuka URL /signin dan sudah ada session info tersimpan serta auth aktif yang cocok, langsung arahkan ke Dashboard
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (isLoggingInRef.current) return;
       if (user && typeof window !== "undefined") {
-        const info = localStorage.getItem("info");
-        if (info) {
-          window.location.href = "/";
+        try {
+          const infoRaw = localStorage.getItem("info");
+          const parsed = infoRaw ? JSON.parse(infoRaw) : null;
+          const storedUid = Array.isArray(parsed) ? parsed[0]?.Uid : parsed?.Uid;
+          if (storedUid && storedUid === user.uid) {
+            window.location.href = "/";
+          } else if (infoRaw) {
+            localStorage.removeItem("info");
+          }
+        } catch {
+          localStorage.removeItem("info");
         }
       }
     });
@@ -125,12 +135,14 @@ const SignIn = () => {
           window.location.href = "/";
         }, 300);
       } else {
+        isLoggingInRef.current = false;
         const errMsg = "Data akun pengguna tidak ditemukan di database.";
         setGeneralError(errMsg);
         toast.error(errMsg);
         setOnloadLogin(false);
       }
     } catch (error) {
+      isLoggingInRef.current = false;
       console.error("Fetch user error:", error);
       const errMsg = "Gagal memuat profil pengguna dari server.";
       setGeneralError(errMsg);
@@ -146,10 +158,12 @@ const SignIn = () => {
       return;
     }
 
+    isLoggingInRef.current = true;
     setOnloadLogin(true);
     setGeneralError("");
 
     try {
+      localStorage.removeItem("info");
       const userCredential = await signInWithEmailAndPassword(
         auth,
         inputEmail.trim(),
@@ -158,6 +172,7 @@ const SignIn = () => {
 
       await fetch_data(userCredential.user.uid, userCredential.user.email);
     } catch (error) {
+      isLoggingInRef.current = false;
       console.error("Login error:", error);
       const friendlyMessage = getFirebaseErrorMessage(error?.code);
       setGeneralError(friendlyMessage);

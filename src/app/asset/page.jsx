@@ -144,17 +144,13 @@ export default function ListAsset() {
     fetchAssets(1, initialCat, "", false, pageSize);
   }, []);
 
-  // 2. Debounced search trigger
-  useEffect(() => {
-    if (!ready) return;
-
-    const timer = setTimeout(() => {
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
       setPage(1);
       fetchAssets(1, activeCategory, search, false, pageSize);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [search]);
+    }
+  };
 
   // Close filter dropdown on outside click
   useEffect(() => {
@@ -260,6 +256,7 @@ export default function ListAsset() {
                 value={search}
                 type="text"
                 onChange={setSearch}
+                onKeyDown={handleSearchKeyDown}
                 placeholder={`Cari dalam kategori ${activeCategory}...`}
                 icon={<MdOutlineSearch />}
               />
@@ -399,6 +396,7 @@ export default function ListAsset() {
                           value={search}
                           type="text"
                           onChange={setSearch}
+                          onKeyDown={handleSearchKeyDown}
                           placeholder="Cari ID, nama aset, manufaktur, model..."
                           icon={<MdOutlineSearch />}
                         />

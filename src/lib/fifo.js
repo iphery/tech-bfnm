@@ -1,9 +1,17 @@
 import pool from "./db";
 
+let fifoSchemaReadyPromise = null;
+
 /**
  * Ensure FIFO tables and columns exist in MySQL database.
+ * Always runs on the pool (never on a transaction connection) to avoid implicit commits.
  */
 export async function initFifoSchema(connection = pool) {
+  if (connection === pool && fifoSchemaReadyPromise) {
+    return fifoSchemaReadyPromise;
+  }
+
+  const runInit = async () => {
   // 1. Table for FIFO Inward Batches / Layers
   await connection.query(`
     CREATE TABLE IF NOT EXISTS stock_fifo_batches (
@@ -69,14 +77,25 @@ export async function initFifoSchema(connection = pool) {
         console.warn("Notice adding total_cost:", e.message);
       }
     }
-    if (!colNames.has("cost_status")) {
-      try {
-        await connection.query(`ALTER TABLE \`stock_out\` ADD COLUMN \`cost_status\` VARCHAR(20) NOT NULL DEFAULT 'ALLOCATED'`);
-      } catch (e) {
-        console.warn("Notice adding cost_status:", e.message);
+      if (!colNames.has("cost_status")) {
+        try {
+          await connection.query(`ALTER TABLE \`stock_out\` ADD COLUMN \`cost_status\` VARCHAR(20) NOT NULL DEFAULT 'ALLOCATED'`);
+        } catch (e) {
+          console.warn("Notice adding cost_status:", e.message);
+        }
       }
     }
+  };
+
+  if (connection === pool) {
+    fifoSchemaReadyPromise = runInit().catch((err) => {
+      fifoSchemaReadyPromise = null;
+      throw err;
+    });
+    return fifoSchemaReadyPromise;
   }
+
+  return runInit();
 }
 
 /**
@@ -93,7 +112,7 @@ export async function registerFifoIn(connection, {
   seller = null,
   source = "PO",
 }) {
-  await initFifoSchema(connection);
+  await initFifoSchema(pool);
 
   const cleanDate = dateReceived instanceof Date
     ? dateReceived.toISOString().slice(0, 19).replace('T', ' ')
@@ -135,7 +154,7 @@ export async function allocateFifoOut(connection, {
   quantity,
   date = new Date(),
 }) {
-  await initFifoSchema(connection);
+  await initFifoSchema(pool);
 
   const reqQty = Number(quantity) || 0;
   if (reqQty <= 0) {
