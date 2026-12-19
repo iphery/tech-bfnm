@@ -152,6 +152,12 @@ export default function ListAsset() {
     }
   };
 
+  const handleClearSearch = () => {
+    setSearch("");
+    setPage(1);
+    fetchAssets(1, activeCategory, "", false, pageSize);
+  };
+
   // Close filter dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -257,6 +263,7 @@ export default function ListAsset() {
                 type="text"
                 onChange={setSearch}
                 onKeyDown={handleSearchKeyDown}
+                onClear={handleClearSearch}
                 placeholder={`Cari dalam kategori ${activeCategory}...`}
                 icon={<MdOutlineSearch />}
               />
@@ -397,6 +404,7 @@ export default function ListAsset() {
                           type="text"
                           onChange={setSearch}
                           onKeyDown={handleSearchKeyDown}
+                          onClear={handleClearSearch}
                           placeholder="Cari ID, nama aset, manufaktur, model..."
                           icon={<MdOutlineSearch />}
                         />

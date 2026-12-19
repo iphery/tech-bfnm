@@ -7,6 +7,8 @@ export default function OptionDropdown({
   label = "Option",
   items = [],
   icon,
+  align = "right",
+  widthClass = "w-56",
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
@@ -38,7 +40,11 @@ export default function OptionDropdown({
         onClick={() => setOpen((prev) => !prev)}
         className="inline-flex items-center gap-2 rounded-xl border border-stroke bg-white px-4 py-2 text-xs font-semibold text-black shadow-sm transition-all duration-200 hover:border-primary/50 hover:bg-primary/5 hover:text-primary active:scale-[0.99] dark:border-strokedark dark:bg-boxdark dark:text-white dark:hover:border-primary/50 dark:hover:bg-primary/10"
       >
-        {icon || <HiOutlineCog6Tooth className="text-base text-primary" />}
+        {icon !== undefined ? (
+          icon
+        ) : (
+          <HiOutlineCog6Tooth className="text-base text-primary" />
+        )}
         <span>{label}</span>
         <HiOutlineChevronDown
           className={`text-sm text-body transition-transform duration-200 dark:text-bodydark ${
@@ -48,7 +54,13 @@ export default function OptionDropdown({
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl border border-stroke bg-white p-1.5 shadow-xl dark:border-strokedark dark:bg-boxdark">
+        <div
+          className={`absolute z-50 mt-2 ${widthClass} overflow-hidden rounded-2xl border border-stroke bg-white p-1.5 shadow-xl dark:border-strokedark dark:bg-boxdark ${
+            align === "left"
+              ? "left-0 origin-top-left"
+              : "right-0 origin-top-right"
+          }`}
+        >
           {items.map((item, idx) => (
             <button
               key={idx}

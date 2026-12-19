@@ -28,6 +28,7 @@ import {
   HiOutlineTag,
   HiOutlineArrowRight,
   HiArrowLeft,
+  HiOutlineX,
 } from "react-icons/hi";
 import {
   HiOutlineWrenchScrewdriver,
@@ -91,8 +92,8 @@ export default function ListPart() {
   const syncUrlParams = (qVal, pageVal, branchVal) => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams();
-    if (qVal && qVal.trim()) params.set("q", qVal.trim());
-    if ((qVal && qVal.trim()) || (branchVal && branchVal !== "ALL") || pageVal > 1) {
+    if (qVal) params.set("q", qVal);
+    if (qVal || (branchVal && branchVal !== "ALL") || pageVal > 1) {
       params.set("page", String(pageVal || 1));
     }
     if (branchVal && branchVal !== "ALL") params.set("branch", branchVal);
@@ -184,6 +185,12 @@ export default function ListPart() {
   // Handle Search (submit on Enter)
   const handleSearchChange = (val) => {
     setKeyword(val);
+    syncUrlParams(val, 1, branchFilter);
+  };
+
+  const handleClearSearch = () => {
+    setKeyword("");
+    fetch_data(1, "", false, pageSize, branchFilter);
   };
 
   const handleSearchKeyDown = (e) => {
@@ -300,6 +307,18 @@ export default function ListPart() {
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Cari suku cadang, lalu tekan Enter..."
                 icon={<HiOutlineSearch />}
+                rightAction={
+                  keyword.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={handleClearSearch}
+                      title="Hapus pencarian"
+                      className="flex h-5 w-5 items-center justify-center rounded-full text-body transition hover:bg-gray-200 hover:text-black dark:text-bodydark dark:hover:bg-meta-4 dark:hover:text-white"
+                    >
+                      <HiOutlineX className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null
+                }
               />
             </div>
 
@@ -450,18 +469,45 @@ export default function ListPart() {
                           onKeyDown={handleSearchKeyDown}
                           placeholder="Cari deskripsi, kode part, lalu tekan Enter..."
                           icon={<HiOutlineSearch />}
+                          rightAction={
+                            keyword.length > 1 ? (
+                              <button
+                                type="button"
+                                onClick={handleClearSearch}
+                                title="Hapus pencarian"
+                                className="flex h-5 w-5 items-center justify-center rounded-full text-body transition hover:bg-gray-200 hover:text-black dark:text-bodydark dark:hover:bg-meta-4 dark:hover:text-white"
+                              >
+                                <HiOutlineX className="h-3.5 w-3.5" />
+                              </button>
+                            ) : null
+                          }
                         />
                       </div>
 
-                      <select
-                        value={branchFilter}
-                        onChange={(e) => handleBranchChange(e.target.value)}
-                        className="rounded-lg border border-stroke bg-white px-3 py-2 text-xs font-semibold text-black outline-none transition focus:border-primary dark:border-strokedark dark:bg-boxdark dark:text-white"
-                      >
-                        <option value="ALL">Semua Branch</option>
-                        <option value="DPS">DPS</option>
-                        <option value="TBN">TBN</option>
-                      </select>
+                      <OptionDropdown
+                        label={
+                          branchFilter === "ALL"
+                            ? "Semua Branch"
+                            : `Branch: ${branchFilter}`
+                        }
+                        icon={null}
+                        align="left"
+                        widthClass="w-44"
+                        items={[
+                          {
+                            label: "Semua Branch",
+                            onClick: () => handleBranchChange("ALL"),
+                          },
+                          {
+                            label: "DPS",
+                            onClick: () => handleBranchChange("DPS"),
+                          },
+                          {
+                            label: "TBN",
+                            onClick: () => handleBranchChange("TBN"),
+                          },
+                        ]}
+                      />
                     </div>
 
                     {parseInt(userLevel) <= 2 && (

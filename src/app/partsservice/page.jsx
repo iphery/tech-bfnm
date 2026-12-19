@@ -93,10 +93,18 @@ export default function PartService() {
 
   const handleSearchChange = (val) => {
     setKeyword(val);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      fetch_data(1, val, false);
-    }, 400);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      fetch_data(1, keyword, false);
+    }
+  };
+
+  const handleClearSearch = () => {
+    setKeyword("");
+    fetch_data(1, "", false);
   };
 
   const handleObserver = useCallback(
@@ -164,6 +172,8 @@ export default function PartService() {
                 value={keyword}
                 type="text"
                 onChange={handleSearchChange}
+                onKeyDown={handleSearchKeyDown}
+                onClear={handleClearSearch}
                 placeholder="Cari ID order, pemohon..."
                 icon={<HiOutlineSearch />}
               />
@@ -255,6 +265,8 @@ export default function PartService() {
                         value={keyword}
                         type="text"
                         onChange={handleSearchChange}
+                        onKeyDown={handleSearchKeyDown}
+                        onClear={handleClearSearch}
                         placeholder="Cari ID order, pemohon..."
                         icon={<HiOutlineSearch />}
                       />

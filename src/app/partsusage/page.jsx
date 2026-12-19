@@ -139,10 +139,18 @@ export default function PartsUsageSummaryPage() {
 
   const handleSearchChange = (val) => {
     setKeyword(val);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      fetch_data(1, val, selectedMonth, selectedYear, statusFilter, false, pageSize);
-    }, 400);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      fetch_data(1, keyword, selectedMonth, selectedYear, statusFilter, false, pageSize);
+    }
+  };
+
+  const handleClearSearch = () => {
+    setKeyword("");
+    fetch_data(1, "", selectedMonth, selectedYear, statusFilter, false, pageSize);
   };
 
   const handleMonthYearChange = (m, y) => {
@@ -324,6 +332,8 @@ export default function PartsUsageSummaryPage() {
                 value={keyword}
                 type="text"
                 onChange={handleSearchChange}
+                onKeyDown={handleSearchKeyDown}
+                onClear={handleClearSearch}
                 placeholder="Cari spare part, kode, atau mesin..."
                 icon={<HiOutlineSearch />}
               />
@@ -633,6 +643,8 @@ export default function PartsUsageSummaryPage() {
                           value={keyword}
                           type="text"
                           onChange={handleSearchChange}
+                          onKeyDown={handleSearchKeyDown}
+                          onClear={handleClearSearch}
                           placeholder="Cari spare part, kode, atau mesin..."
                           icon={<HiOutlineSearch />}
                         />

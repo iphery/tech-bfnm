@@ -66,8 +66,6 @@ export const CardSkeleton = ({ count = 5 }) => {
 export const TableSkeleton = ({ rows = 6, cols = 5 }) => {
   return (
     <div className="w-full animate-pulse p-4 space-y-4">
-      {/* Table header placeholder */}
-      <div className="h-10 w-full rounded-xl bg-slate-200/60 dark:bg-slate-700/50"></div>
       {/* Rows */}
       {Array.from({ length: rows }).map((_, r) => (
         <div

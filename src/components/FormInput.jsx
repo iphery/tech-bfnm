@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { HiOutlineX } from "react-icons/hi";
 import { createPortal } from "react-dom";
 import { HiOutlineChevronDown, HiOutlineCheck } from "react-icons/hi2";
 
@@ -45,10 +46,24 @@ export function FormInput({
   error = false,
   errorMessage = "",
   icon,
+  rightAction,
+  onClear,
   inputRef,
   disabled = false,
   className = "",
 }) {
+  const effectiveRightAction =
+    rightAction ??
+    (onClear && String(value || "").length > 1 ? (
+      <button
+        type="button"
+        onClick={onClear}
+        title="Hapus pencarian"
+        className="flex h-5 w-5 items-center justify-center rounded-full text-body transition hover:bg-gray-200 hover:text-black dark:text-bodydark dark:hover:bg-meta-4 dark:hover:text-white"
+      >
+        <HiOutlineX className="h-3.5 w-3.5" />
+      </button>
+    ) : null);
   return (
     <div className={`w-full ${className}`}>
       {label && (
@@ -75,13 +90,18 @@ export function FormInput({
           onChange={(e) => onChange?.(e.target.value, e)}
           onKeyDown={onKeyDown}
           className={`w-full rounded-xl border bg-white py-2.5 text-xs text-black outline-none transition placeholder:text-body/60 focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-form-input dark:text-white dark:placeholder:text-bodydark/50 ${
-            icon ? "pl-10 pr-3.5" : "px-3.5"
-          } ${
+            icon ? "pl-10" : "pl-3.5"
+          } ${effectiveRightAction ? "pr-9" : "pr-3.5"} ${
             error
               ? "border-danger focus:border-danger focus:ring-danger/15"
               : "border-stroke dark:border-form-strokedark"
           }`}
         />
+        {effectiveRightAction && (
+          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
+            {effectiveRightAction}
+          </div>
+        )}
       </div>
       {error && errorMessage && (
         <span className="mt-1 block text-[11px] font-medium text-danger">
@@ -140,6 +160,11 @@ export function FormCurrencyInput({
               : "border-stroke dark:border-form-strokedark"
           }`}
         />
+        {rightAction && (
+          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
+            {rightAction}
+          </div>
+        )}
       </div>
       {error && errorMessage && (
         <span className="mt-1 block text-[11px] font-medium text-danger">
@@ -297,10 +322,24 @@ export function SearchDropdownInput({
   emptyText = "Data tidak ditemukan",
   minChars = 2,
   icon,
+  rightAction,
+  onClear,
   inputRef,
   disabled = false,
   className = "",
 }) {
+  const effectiveRightAction =
+    rightAction ??
+    (onClear && String(value || "").length > 1 ? (
+      <button
+        type="button"
+        onClick={onClear}
+        title="Hapus pencarian"
+        className="flex h-5 w-5 items-center justify-center rounded-full text-body transition hover:bg-gray-200 hover:text-black dark:text-bodydark dark:hover:bg-meta-4 dark:hover:text-white"
+      >
+        <HiOutlineX className="h-3.5 w-3.5" />
+      </button>
+    ) : null);
   const [open, setOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState({});
   const containerRef = useRef(null);
@@ -376,6 +415,11 @@ export function SearchDropdownInput({
             icon ? "pl-10 pr-3.5" : "px-3.5"
           }`}
         />
+        {rightAction && (
+          <div className="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center">
+            {rightAction}
+          </div>
+        )}
       </div>
 
       {showDropdown &&

@@ -87,6 +87,19 @@ export default function PageTransaction() {
   const observerTarget = useRef(null);
   const searchTimeoutRef = useRef(null);
 
+  const syncUrlParams = (tabVal, qVal, pageVal) => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams();
+    params.set("tab", tabVal || "transaction");
+    if (qVal) params.set("q", qVal);
+    params.set("page", String(pageVal || 1));
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}?${params.toString()}`,
+    );
+  };
+
   const fetch_data = async (
     targetPage = 1,
     searchKeyword = keyword,
@@ -94,6 +107,9 @@ export default function PageTransaction() {
     targetPerPage = pageSize,
     tab = activeTab,
   ) => {
+    if (!isAppend) {
+      syncUrlParams(tab, searchKeyword, targetPage);
+    }
     if (isAppend) {
       setLoadingMore(true);
     } else {
@@ -135,6 +151,8 @@ export default function PageTransaction() {
 
   useEffect(() => {
     let initialTab = "transaction";
+    let initialQ = "";
+    let initialPage = 1;
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get("tab");
@@ -142,8 +160,17 @@ export default function PageTransaction() {
         initialTab = tabParam;
         setActiveTab(tabParam);
       }
+      const qParam = params.get("q");
+      if (qParam) {
+        initialQ = qParam;
+        setKeyword(qParam);
+      }
+      const pageParam = parseInt(params.get("page"), 10);
+      if (!isNaN(pageParam) && pageParam > 0) {
+        initialPage = pageParam;
+      }
     }
-    fetch_data(1, "", false, pageSize, initialTab);
+    fetch_data(initialPage, initialQ, false, pageSize, initialTab);
     setIsClient(true);
   }, []);
 
@@ -162,10 +189,19 @@ export default function PageTransaction() {
 
   const handleSearchChange = (val) => {
     setKeyword(val);
-    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => {
-      fetch_data(1, val, false, pageSize, activeTab);
-    }, 400);
+    syncUrlParams(activeTab, val, 1);
+  };
+
+  const handleSearchKeyDown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      fetch_data(1, keyword, false, pageSize, activeTab);
+    }
+  };
+
+  const handleClearSearch = () => {
+    setKeyword("");
+    fetch_data(1, "", false, pageSize, activeTab);
   };
 
   const handleObserver = useCallback(
@@ -262,6 +298,8 @@ export default function PageTransaction() {
                 value={keyword}
                 type="text"
                 onChange={handleSearchChange}
+                onKeyDown={handleSearchKeyDown}
+                onClear={handleClearSearch}
                 placeholder={currentTabConfig.searchPlaceholder}
                 icon={<HiOutlineSearch />}
               />
@@ -458,6 +496,8 @@ export default function PageTransaction() {
                           value={keyword}
                           type="text"
                           onChange={handleSearchChange}
+                          onKeyDown={handleSearchKeyDown}
+                          onClear={handleClearSearch}
                           placeholder={currentTabConfig.searchPlaceholder}
                           icon={<HiOutlineSearch />}
                         />
