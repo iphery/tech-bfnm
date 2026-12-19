@@ -615,18 +615,28 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
                               setPageName={setPageName}
                             />
                           ))
-                      : group.menuItems.map((menuItem, menuIndex) =>
-                          menuItem.consumer == "public" ? (
-                            <SidebarItem
-                              key={menuIndex}
-                              item={menuItem}
-                              pageName={pageName}
-                              setPageName={setPageName}
-                            />
-                          ) : (
-                            <></>
-                          ),
-                        )}
+                      : group.menuItems
+                          .filter((menuItem) => menuItem.consumer == "public")
+                          .map((menuItem, menuIndex) => {
+                            const filteredItem =
+                              menuItem.label === "Maintenance" &&
+                              Array.isArray(menuItem.children)
+                                ? {
+                                    ...menuItem,
+                                    children: menuItem.children.filter(
+                                      (child) => child.route !== "/schedule",
+                                    ),
+                                  }
+                                : menuItem;
+                            return (
+                              <SidebarItem
+                                key={menuIndex}
+                                item={filteredItem}
+                                pageName={pageName}
+                                setPageName={setPageName}
+                              />
+                            );
+                          })}
                 </ul>
               </div>
             ))}
