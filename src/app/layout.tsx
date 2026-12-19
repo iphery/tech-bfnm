@@ -20,16 +20,16 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "MITA BFNM",
   description: "Maintenance Apps",
-  manifest: "/manifest.json",
+  manifest: "/manifest.json?v=3",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "MITA BFNM",
   },
   icons: {
-    icon: "/icon-192x192.png",
-    shortcut: "/icon-192x192.png",
-    apple: "/icon-192x192.png",
+    icon: "/icon-192x192.png?v=3",
+    shortcut: "/icon-192x192.png?v=3",
+    apple: "/icon-192x192.png?v=3",
   },
 };
 

@@ -30,10 +30,7 @@ import { useMediaQuery } from "react-responsive";
 import { auth } from "@/app/firebase-config";
 import { signOut } from "firebase/auth";
 
-import {
-  IMAGE_ASSET,
-  IMAGE_PROFILE,
-} from "@/utils/constant";
+import { IMAGE_ASSET, IMAGE_PROFILE } from "@/utils/constant";
 import axios from "axios";
 import { Menu } from "@/components/menu";
 import UserAuth from "@/components/auth";
@@ -74,22 +71,54 @@ export default function Home() {
 
   const getAssetIcon = (type, title = "") => {
     const t = (title || "").toLowerCase();
-    if (type === "K" || t.includes("mobil") || t.includes("truck") || t.includes("forklift")) {
-      return <MdDirectionsCar className="h-10 w-10 text-amber-500 group-hover:scale-110 transition-transform" />;
+    if (
+      type === "K" ||
+      t.includes("mobil") ||
+      t.includes("truck") ||
+      t.includes("forklift")
+    ) {
+      return (
+        <MdDirectionsCar className="h-10 w-10 text-amber-500 transition-transform group-hover:scale-110" />
+      );
     }
-    if (t.includes("genset") || t.includes("listrik") || t.includes("panel") || t.includes("trafo")) {
-      return <MdElectricBolt className="h-10 w-10 text-amber-500 group-hover:scale-110 transition-transform" />;
+    if (
+      t.includes("genset") ||
+      t.includes("listrik") ||
+      t.includes("panel") ||
+      t.includes("trafo")
+    ) {
+      return (
+        <MdElectricBolt className="h-10 w-10 text-amber-500 transition-transform group-hover:scale-110" />
+      );
     }
     if (t.includes("ac") || t.includes("chiller") || t.includes("cooling")) {
-      return <MdAcUnit className="h-10 w-10 text-sky-500 group-hover:scale-110 transition-transform" />;
+      return (
+        <MdAcUnit className="h-10 w-10 text-sky-500 transition-transform group-hover:scale-110" />
+      );
     }
-    if (t.includes("komputer") || t.includes("server") || t.includes("printer") || t.includes("lan")) {
-      return <MdComputer className="h-10 w-10 text-indigo-500 group-hover:scale-110 transition-transform" />;
+    if (
+      t.includes("komputer") ||
+      t.includes("server") ||
+      t.includes("printer") ||
+      t.includes("lan")
+    ) {
+      return (
+        <MdComputer className="h-10 w-10 text-indigo-500 transition-transform group-hover:scale-110" />
+      );
     }
-    if (t.includes("pompa") || t.includes("water") || t.includes("air") || t.includes("hydrant")) {
-      return <MdOutlineWaterDrop className="h-10 w-10 text-teal-500 group-hover:scale-110 transition-transform" />;
+    if (
+      t.includes("pompa") ||
+      t.includes("water") ||
+      t.includes("air") ||
+      t.includes("hydrant")
+    ) {
+      return (
+        <MdOutlineWaterDrop className="h-10 w-10 text-teal-500 transition-transform group-hover:scale-110" />
+      );
     }
-    return <MdPrecisionManufacturing className="h-10 w-10 text-primary group-hover:scale-110 transition-transform" />;
+    return (
+      <MdPrecisionManufacturing className="h-10 w-10 text-primary transition-transform group-hover:scale-110" />
+    );
   };
 
   const sign_out = async () => {
@@ -160,20 +189,19 @@ export default function Home() {
           {/* Top App Bar */}
           <header className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-slate-800 dark:bg-boxdark/80">
             <div className="flex items-center space-x-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-blue-600 text-white shadow-sm">
-                <MdEngineering className="h-5 w-5" />
-              </div>
+              <img
+                src="/logo/logo.png?v=3"
+                alt="Logo"
+                className="h-12 w-12 shrink-0 object-contain"
+              />
               <div>
                 <div className="flex items-center space-x-1.5">
                   <span className="text-sm font-black tracking-wider text-slate-900 dark:text-white">
                     MITA
                   </span>
-                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary dark:bg-primary/20">
-                    MAINTENANCE
-                  </span>
                 </div>
                 <div className="flex items-center space-x-1">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse"></span>
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success"></span>
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     Hai, {userName.split(" ")[0]}
                   </span>
@@ -185,7 +213,9 @@ export default function Home() {
               {/* Theme Toggle Button */}
               <button
                 type="button"
-                onClick={() => setColorMode(colorMode === "light" ? "dark" : "light")}
+                onClick={() =>
+                  setColorMode(colorMode === "light" ? "dark" : "light")
+                }
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-boxdark-2 dark:text-warning"
                 title="Toggle Dark/Light Mode"
               >
@@ -222,7 +252,9 @@ export default function Home() {
               <div className="relative">
                 <img
                   src={
-                    imageUrl ? `${IMAGE_PROFILE}/${imageUrl}` : "/images/user/user-01.png"
+                    imageUrl
+                      ? `${IMAGE_PROFILE}/${imageUrl}`
+                      : "/images/user/user-01.png"
                   }
                   alt={userName}
                   className="h-9 w-9 rounded-xl border-2 border-primary/40 object-cover shadow-sm"
@@ -231,10 +263,10 @@ export default function Home() {
             </div>
           </header>
 
-          <main className="px-4 py-3 space-y-4">
+          <main className="space-y-4 px-4 py-3">
             {/* Hero Operations Status Card */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-5 text-white shadow-lg border border-slate-700/60">
-              <div className="absolute -right-6 -bottom-6 opacity-10">
+            <div className="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-5 text-white shadow-lg">
+              <div className="absolute -bottom-6 -right-6 opacity-10">
                 <MdBuild className="h-40 w-40 text-white" />
               </div>
 
@@ -248,8 +280,8 @@ export default function Home() {
                       Status Pemeliharaan Aset
                     </h2>
                   </div>
-                  <span className="flex items-center space-x-1 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300 border border-emerald-500/30">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                  <span className="flex items-center space-x-1 rounded-full border border-emerald-500/30 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                    <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-400"></span>
                     <span>ONLINE</span>
                   </span>
                 </div>
@@ -258,7 +290,7 @@ export default function Home() {
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <div
                     onClick={() => router.push("/listoutstanding")}
-                    className="cursor-pointer rounded-xl bg-white/10 p-3 backdrop-blur-sm transition hover:bg-white/15 border border-white/10"
+                    className="cursor-pointer rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm transition hover:bg-white/15"
                   >
                     <div className="text-[11px] font-medium text-slate-300">
                       Antrean Perbaikan (CM)
@@ -273,7 +305,7 @@ export default function Home() {
 
                   <div
                     onClick={() => router.push("/listmaintenance")}
-                    className="cursor-pointer rounded-xl bg-white/10 p-3 backdrop-blur-sm transition hover:bg-white/15 border border-white/10"
+                    className="cursor-pointer rounded-xl border border-white/10 bg-white/10 p-3 backdrop-blur-sm transition hover:bg-white/15"
                   >
                     <div className="text-[11px] font-medium text-slate-300">
                       Servis Berkala (PM)
@@ -295,10 +327,12 @@ export default function Home() {
                     setOpenScanner(true);
                     router.push("/scanner");
                   }}
-                  className="mt-3.5 flex w-full items-center justify-center space-x-2 rounded-xl bg-primary py-2.5 font-bold text-white shadow-md hover:bg-primary/90 transition active:scale-[0.99]"
+                  className="mt-3.5 flex w-full items-center justify-center space-x-2 rounded-xl bg-primary py-2.5 font-bold text-white shadow-md transition hover:bg-primary/90 active:scale-[0.99]"
                 >
                   <MdOutlineQrCodeScanner className="h-5 w-5" />
-                  <span className="text-xs tracking-wide">SCAN QR BARCODE MESIN / KENDARAAN</span>
+                  <span className="text-xs tracking-wide">
+                    SCAN QR BARCODE MESIN / KENDARAAN
+                  </span>
                 </button>
               </div>
             </div>
@@ -312,10 +346,12 @@ export default function Home() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Kategori Aset & Mesin
                 </h3>
-                <span className="text-[11px] font-semibold text-primary">8 Modul</span>
+                <span className="text-[11px] font-semibold text-primary">
+                  8 Modul
+                </span>
               </div>
 
-              <div className="grid grid-cols-4 gap-y-4 gap-x-2">
+              <div className="grid grid-cols-4 gap-x-2 gap-y-4">
                 <div
                   onClick={() => {
                     localStorage.setItem("menu", JSON.stringify(["K"]));
@@ -373,7 +409,10 @@ export default function Home() {
 
                 <div
                   onClick={() => {
-                    localStorage.setItem("menu", JSON.stringify(["PN", "FK", "ME", "GS", "KL"]));
+                    localStorage.setItem(
+                      "menu",
+                      JSON.stringify(["PN", "FK", "ME", "GS", "KL"]),
+                    );
                     router.push("/asset");
                   }}
                 >
@@ -419,36 +458,45 @@ export default function Home() {
                   Tidak ada perbaikan darurat saat ini.
                 </div>
               ) : (
-                <div className="flex space-x-3 overflow-x-auto pb-2 scrollbar-none">
+                <div className="scrollbar-none flex space-x-3 overflow-x-auto pb-2">
                   {dataOutstanding.map((item, index) => {
                     const title =
-                      item["Type"] === "K" ? item["Class"] : item["Description"];
+                      item["Type"] === "K"
+                        ? item["Class"]
+                        : item["Description"];
                     const image = `${IMAGE_ASSET}/${item["Image"]}`;
 
                     return (
                       <div
                         key={index}
-                        onClick={() => router.push(`/asset/${item["ID_Asset"]}`)}
-                        className="group flex-shrink-0 w-44 cursor-pointer overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm transition hover:shadow-md hover:border-primary/50 dark:border-slate-800 dark:bg-boxdark"
+                        onClick={() =>
+                          router.push(`/asset/${item["ID_Asset"]}`)
+                        }
+                        className="group w-44 flex-shrink-0 cursor-pointer overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm transition hover:border-primary/50 hover:shadow-md dark:border-slate-800 dark:bg-boxdark"
                       >
-                        <div className="relative h-24 w-full bg-slate-100 dark:bg-boxdark-2 flex items-center justify-center bg-gradient-to-br from-amber-500/10 via-slate-100 to-slate-200 dark:from-amber-500/10 dark:via-meta-4/30 dark:to-boxdark-2">
-                          <span className="absolute top-2 left-2 z-10 rounded bg-amber-500/95 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
+                        <div className="relative flex h-24 w-full items-center justify-center bg-slate-100 bg-gradient-to-br from-amber-500/10 via-slate-100 to-slate-200 dark:bg-boxdark-2 dark:from-amber-500/10 dark:via-meta-4/30 dark:to-boxdark-2">
+                          <span className="absolute left-2 top-2 z-10 rounded bg-amber-500/95 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
                             CM • BREAKDOWN
                           </span>
                           {getAssetIcon(item["Type"], title)}
                         </div>
 
-                        <div className="p-2.5 space-y-1">
-                          <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white" title={title}>
+                        <div className="space-y-1 p-2.5">
+                          <h4
+                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                            title={title}
+                          >
                             {title || "Aset Tanpa Nama"}
                           </h4>
 
-                          <div className="flex items-center text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <div className="flex items-center truncate text-[11px] text-slate-500 dark:text-slate-400">
                             <LiaUser className="mr-1 h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
-                            <span className="truncate">{item["Requestor"] || "-"}</span>
+                            <span className="truncate">
+                              {item["Requestor"] || "-"}
+                            </span>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                          <div className="flex items-center justify-between pt-0.5 text-[10px] text-slate-400">
                             <span className="flex items-center">
                               <MdOutlineCalendarMonth className="mr-0.5 h-3 w-3" />
                               {shortDate(item["Time_Request"])}
@@ -489,36 +537,45 @@ export default function Home() {
                   Tidak ada jadwal maintenance aktif.
                 </div>
               ) : (
-                <div className="flex space-x-3 overflow-x-auto pb-2 scrollbar-none">
+                <div className="scrollbar-none flex space-x-3 overflow-x-auto pb-2">
                   {dataMaintenance.map((item, index) => {
                     const title =
-                      item["Type"] === "K" ? item["Class"] : item["Description"];
+                      item["Type"] === "K"
+                        ? item["Class"]
+                        : item["Description"];
                     const image = `${IMAGE_ASSET}/${item["Image"]}`;
 
                     return (
                       <div
                         key={index}
-                        onClick={() => router.push(`/asset/${item["ID_Asset"]}`)}
-                        className="group flex-shrink-0 w-44 cursor-pointer overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm transition hover:shadow-md hover:border-sky-500/50 dark:border-slate-800 dark:bg-boxdark"
+                        onClick={() =>
+                          router.push(`/asset/${item["ID_Asset"]}`)
+                        }
+                        className="group w-44 flex-shrink-0 cursor-pointer overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm transition hover:border-sky-500/50 hover:shadow-md dark:border-slate-800 dark:bg-boxdark"
                       >
-                        <div className="relative h-24 w-full bg-slate-100 dark:bg-boxdark-2 flex items-center justify-center bg-gradient-to-br from-sky-500/10 via-slate-100 to-slate-200 dark:from-sky-500/10 dark:via-meta-4/30 dark:to-boxdark-2">
-                          <span className="absolute top-2 left-2 z-10 rounded bg-sky-500/95 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
+                        <div className="relative flex h-24 w-full items-center justify-center bg-slate-100 bg-gradient-to-br from-sky-500/10 via-slate-100 to-slate-200 dark:bg-boxdark-2 dark:from-sky-500/10 dark:via-meta-4/30 dark:to-boxdark-2">
+                          <span className="absolute left-2 top-2 z-10 rounded bg-sky-500/95 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-sm">
                             PM • ROUTINE
                           </span>
                           {getAssetIcon(item["Type"], title)}
                         </div>
 
-                        <div className="p-2.5 space-y-1">
-                          <h4 className="truncate text-xs font-bold text-slate-900 dark:text-white" title={title}>
+                        <div className="space-y-1 p-2.5">
+                          <h4
+                            className="truncate text-xs font-bold text-slate-900 dark:text-white"
+                            title={title}
+                          >
                             {title || "Aset Tanpa Nama"}
                           </h4>
 
-                          <div className="flex items-center text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <div className="flex items-center truncate text-[11px] text-slate-500 dark:text-slate-400">
                             <LiaUser className="mr-1 h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
-                            <span className="truncate">{item["Requestor"] || "-"}</span>
+                            <span className="truncate">
+                              {item["Requestor"] || "-"}
+                            </span>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                          <div className="flex items-center justify-between pt-0.5 text-[10px] text-slate-400">
                             <span className="flex items-center">
                               <MdOutlineCalendarMonth className="mr-0.5 h-3 w-3" />
                               {shortDate(item["Time_Request"])}
@@ -544,23 +601,23 @@ export default function Home() {
 
           {/* Floating Modern Bottom Dock Bar (Hanya untuk Role <= 3) */}
           {userLevel !== "" && parseInt(userLevel) <= 3 && (
-            <nav className="fixed bottom-3 inset-x-4 z-50 flex items-center justify-around rounded-2xl border border-slate-200/80 bg-white/90 py-2 px-3 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-boxdark/90">
+            <nav className="fixed inset-x-4 bottom-3 z-50 flex items-center justify-around rounded-2xl border border-slate-200/80 bg-white/90 px-3 py-2 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-boxdark/90">
               <button
                 type="button"
                 onClick={() => router.push("/")}
-                className="flex flex-col items-center text-primary font-bold"
+                className="flex flex-col items-center font-bold text-primary"
               >
                 <MdOutlineHome className="h-5 w-5" />
-                <span className="text-[10px] mt-0.5">Home</span>
+                <span className="mt-0.5 text-[10px]">Home</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => router.push("/listoutstanding")}
-                className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
+                className="flex flex-col items-center text-slate-500 transition hover:text-primary dark:text-slate-400"
               >
                 <MdOutlineAssignment className="h-5 w-5" />
-                <span className="text-[10px] mt-0.5">Outstanding</span>
+                <span className="mt-0.5 text-[10px]">Outstanding</span>
               </button>
 
               {/* Elevated Center Scanner FAB */}
@@ -580,19 +637,19 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => router.push("/listmaintenance")}
-                className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
+                className="flex flex-col items-center text-slate-500 transition hover:text-primary dark:text-slate-400"
               >
                 <MdOutlineHandyman className="h-5 w-5" />
-                <span className="text-[10px] mt-0.5">Maintenance</span>
+                <span className="mt-0.5 text-[10px]">Maintenance</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => router.push("/parts")}
-                className="flex flex-col items-center text-slate-500 hover:text-primary transition dark:text-slate-400"
+                className="flex flex-col items-center text-slate-500 transition hover:text-primary dark:text-slate-400"
               >
                 <MdBuild className="h-5 w-5" />
-                <span className="text-[10px] mt-0.5">Inventory</span>
+                <span className="mt-0.5 text-[10px]">Inventory</span>
               </button>
             </nav>
           )}

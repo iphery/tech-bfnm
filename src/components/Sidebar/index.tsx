@@ -528,15 +528,15 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }: SidebarProps) => {
         {/* <!-- SIDEBAR HEADER --> */}
         <div className="relative z-10 flex items-center justify-between gap-3 border-b border-slate-800/80 px-6 py-5">
           <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-blue-500 shadow-md">
-              <Image
-                width={26}
-                height={26}
-                src={"/logo/logo.png"}
-                alt="Logo"
-                priority
-              />
-            </div>
+            <Image
+              width={58}
+              height={58}
+              src={"/logo/logo.png?v=3"}
+              alt="Logo"
+              className="h-20 w-20 shrink-0 object-contain"
+              unoptimized
+              priority
+            />
             <div>
               <div className="text-base font-black tracking-wider text-white">
                 MITA
