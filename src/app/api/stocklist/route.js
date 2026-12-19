@@ -42,7 +42,7 @@ async function handleStockList(request) {
       }
     }
 
-    let whereClause = activeStatusFilter === 'all' ? "WHERE 1=1" : "WHERE status = 'Aktif'";
+    let whereClause = activeStatusFilter === 'all' ? "WHERE 1=1" : "WHERE parts.status = 'Aktif'";
     const queryParams = [];
     const countParams = [];
 
